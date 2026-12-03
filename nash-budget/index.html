@@ -207,7 +207,7 @@ button.linkbtn{background:none;padding:0 2px;color:var(--green);text-decoration:
 
 <section id="history" class="view hidden"><div class="panel"><div class="row between"><h2 style="margin:0">История расходов</h2><select id="historyFilter" style="max-width:200px" onchange="renderHistory()"><option value="all">Все операции</option><option value="regular">Обычные расходы</option><option value="restaurant">Ресторанные счета</option><option value="transfer">Переводы долгов</option></select></div><div id="historyList" style="margin-top:10px"></div></div></section>
 
-<section id="settle" class="view hidden"><div class="panel"><h2>Баланс участников</h2><p class="sub">Плюс — участнику должны вернуть деньги. Минус — ему нужно перевести деньги группе.</p><div id="balances"></div><h3>Оптимальные переводы</h3><p class="sub">Когда перевод сделан, нажмите «Перевёл» — он запишется в историю, и баланс обновится у всех.</p><div id="transfers"></div></div></section>
+<section id="settle" class="view hidden"><div class="panel"><h2>Баланс участников</h2><p class="sub">Плюс — участнику должны вернуть деньги. Минус — ему нужно перевести деньги группе.</p><div id="balances"></div><h3>Оптимальные переводы</h3><p class="sub">План не меняется, пока не добавятся новые расходы: можно переводить всем одновременно по этому списку. Когда перевод сделан, нажмите «Перевёл» — строка уйдёт в «Уже переведено», остальные строки останутся прежними.</p><div id="transfers"></div></div></section>
 
 <section id="reports" class="view hidden"><div class="panel"><h2>Отчёты и аналитика</h2><div class="summary" style="margin-top:10px"><div class="card"><div class="kicker">Всего</div><div class="big" id="reportTotal">0 ₸</div></div><div class="card"><div class="kicker">Операций</div><div class="big" id="reportOps">0</div></div><div class="card"><div class="kicker">Среднее на человека</div><div class="big" id="reportAverage">0 ₸</div></div></div><h3>По категориям</h3><div id="categoryReport"></div><h3>По участникам</h3><div id="payerReport"></div></div></section>
 
@@ -454,6 +454,26 @@ function settle(bal){
  while(i<debt.length&&j<credit.length){const v=Math.min(debt[i].v,credit[j].v);out.push({from:debt[i].n,to:credit[j].n,v});debt[i].v-=v;credit[j].v-=v;if(debt[i].v<.5)i++;if(credit[j].v<.5)j++}
  return out;
 }
+/* План переводов строится только по расходам и счетам, без учёта уже сделанных переводов.
+   Отметка «Перевёл» вычитается из своей строки и не перестраивает остальные строки. */
+function plan(c){
+ const ms=memberList(),base={},tr=Object.entries(S.expenses).filter(([,e])=>e.transfer).map(([id,e])=>({id,...e})).sort((a,b)=>(a.created||0)-(b.created||0));
+ ms.forEach(m=>base[m.id]=c.bal[m.id]||0);
+ tr.forEach(e=>{const v=e.amount*e.rate,o=arr(e.owners);base[e.payer]=(base[e.payer]||0)-v;o.forEach(m=>base[m]=(base[m]||0)+v/o.length)});
+ const items=settle(base).map(x=>({...x,paid:0,ids:[]}));
+ tr.forEach(e=>{let left=e.amount*e.rate;const to=arr(e.owners)[0],it=items.find(x=>x.from===e.payer&&x.to===to);if(it){it.ids.push(e.id);const use=Math.min(it.v-it.paid,left);it.paid+=use}});
+ // если переводили не по плану — добавить поправку, чтобы итог совпадал с реальным балансом
+ const imp={};items.forEach(x=>{const r=Math.max(0,x.v-x.paid);imp[x.from]=(imp[x.from]||0)-r;imp[x.to]=(imp[x.to]||0)+r});
+ const diff={};let off=false;Object.keys({...c.bal,...imp}).forEach(m=>{diff[m]=(c.bal[m]||0)-(imp[m]||0);if(Math.abs(diff[m])>.5)off=true});
+ if(off)settle(diff).forEach(x=>{const opp=items.find(y=>y.from===x.to&&y.to===x.from&&y.v-y.paid>.5);
+  if(opp){const r=opp.v-opp.paid,cut=Math.min(r,x.v);opp.paid+=cut;x.v-=cut}
+  if(x.v>.5){const same=items.find(y=>y.from===x.from&&y.to===x.to);if(same)same.v+=x.v;else items.push({...x,paid:0,ids:[],extra:true})}});
+ items.forEach(x=>{x.left=Math.max(0,Math.round((x.v-x.paid)*100)/100);x.done=x.left<.5});
+ return items;
+}
+function undoPaid(from,to){if(!who())return;const ids=Object.entries(S.expenses).filter(([,e])=>e.transfer&&e.payer===from&&arr(e.owners)[0]===to);if(!ids.length)return;
+ const sum=ids.reduce((a,[,e])=>a+e.amount*e.rate,0);if(!confirm(`Отменить отметку: ${mname(from)} → ${mname(to)} на ${fmt(sum)}?`))return;
+ const up={};ids.forEach(([id])=>up['expenses/'+id]=null);act('transfer_del',`${mname(from)} → ${mname(to)}: ${fmt(sum)}`,up)}
 
 /* ---------- формы ---------- */
 function selected(id){return [...document.querySelectorAll('#'+id+' input:checked')].map(x=>x.value)}
@@ -517,10 +537,10 @@ function initStatic(){
 function showTab(t){document.querySelectorAll('.tab[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===t));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('hidden',x.id!==t))}
 function renderAll(){
  if(firstLoad)return;
- const c=calc(),tr=settle(c.bal);
+ const c=calc(),tr=plan(c);
  document.title=(S.meta.name||'Bill Separator')+' · Bill Separator';
  $('groupTitle').textContent=S.meta.name||'Bill Separator';
- $('total').textContent=fmt(c.total);$('expenseCount').textContent=plural(c.ops,['операция','операции','операций']);$('memberCount').textContent=memberList().length;$('transferCount').textContent=tr.length;
+ $('total').textContent=fmt(c.total);$('expenseCount').textContent=plural(c.ops,['операция','операции','операций']);$('memberCount').textContent=memberList().length;$('transferCount').textContent=tr.filter(x=>!x.done).length;
  renderPickers();renderSelects();renderBills();renderHistory();renderSettle(c,tr);renderReports(c);renderSettings();renderJournal();renderMeBtn();
 }
 let pickSig='';
@@ -570,7 +590,9 @@ function renderHistory(){
 }
 function renderSettle(c,tr){
  $('balances').innerHTML=memberList().map(m=>{const v=c.bal[m.id]||0;return `<div class="item itemtop"><strong>${esc(m.name)}</strong><strong class="${v>.5?'plus':v<-.5?'minus':''}">${v>.5?'+':''}${fmt(Math.abs(v)<.5?0:v)}</strong></div>`}).join('');
- $('transfers').innerHTML=tr.length?tr.map(x=>`<div class="item"><div class="itemtop"><div><strong>${esc(mname(x.from))} → ${esc(mname(x.to))}</strong></div><div class="row" style="flex-wrap:nowrap"><strong>${fmt(x.v)}</strong><button class="small" onclick="markPaid('${x.from}','${x.to}',${x.v})">Перевёл</button></div></div></div>`).join(''):'<div class="empty">Все расчёты закрыты.</div>';
+ const open=tr.filter(x=>!x.done),done=tr.filter(x=>x.done);
+ $('transfers').innerHTML=(open.length?open.map(x=>`<div class="item"><div class="itemtop"><div><strong>${esc(mname(x.from))} → ${esc(mname(x.to))}</strong>${x.paid>.5?`<div class="sub">из ${fmt(x.v)} уже переведено ${fmt(x.paid)}</div>`:''}${x.extra?'<div class="sub">поправка: кто-то переводил не по плану</div>':''}</div><div class="row" style="flex-wrap:nowrap"><strong>${fmt(x.left)}</strong><button class="small" onclick="markPaid('${x.from}','${x.to}',${x.left})">Перевёл</button></div></div></div>`).join(''):'<div class="empty">Все расчёты закрыты.</div>')
+  +(done.length?`<h3>Уже переведено</h3>`+done.map(x=>`<div class="item" style="opacity:.7"><div class="itemtop"><div><strong>✓ ${esc(mname(x.from))} → ${esc(mname(x.to))}</strong></div><div class="row" style="flex-wrap:nowrap"><span class="amount">${fmt(x.v)}</span><button class="ghost small" onclick="undoPaid('${x.from}','${x.to}')">Отменить</button></div></div></div>`).join(''):'');
 }
 function renderReports(c){
  const n=memberList().length||1;$('reportTotal').textContent=fmt(c.total);$('reportOps').textContent=c.ops;$('reportAverage').textContent=fmt(c.total/n);
