@@ -539,14 +539,24 @@ function calc(){
  return {bal,paid,cons,cats,total,ops};
 }
 function settle(bal){
- const ids=Object.keys(bal),debt=ids.filter(n=>bal[n]<-.5).map(n=>({n,v:-bal[n]})).sort((a,b)=>b.v-a.v),credit=ids.filter(n=>bal[n]>.5).map(n=>({n,v:bal[n]})).sort((a,b)=>b.v-a.v),out=[];let i=0,j=0;
+ const ids=Object.keys(bal),all_d=ids.filter(n=>bal[n]<-.5).map(n=>({n,v:-bal[n]})).sort((a,b)=>b.v-a.v),all_c=ids.filter(n=>bal[n]>.5).map(n=>({n,v:bal[n]})).sort((a,b)=>b.v-a.v),out=[];
+ // сначала пары «долг = переплата»: один прямой перевод закрывает обоих
+ all_d.forEach(d=>{const c=all_c.find(c=>c.v>.5&&Math.abs(c.v-d.v)<1);if(c){out.push({from:d.n,to:c.n,v:d.v});c.v=0;d.v=0}});
+ const debt=all_d.filter(x=>x.v>.5),credit=all_c.filter(x=>x.v>.5);let i=0,j=0;
  while(i<debt.length&&j<credit.length){const v=Math.min(debt[i].v,credit[j].v);out.push({from:debt[i].n,to:credit[j].n,v});debt[i].v-=v;credit[j].v-=v;if(debt[i].v<.5)i++;if(credit[j].v<.5)j++}
  return out;
 }
-/* План переводов строится только по расходам и счетам, без учёта уже сделанных переводов.
-   Отметка «Перевёл» вычитается из своей строки и не перестраивает остальные строки. */
+/* План переводов строится от балансов на момент последнего изменения расходов.
+   Переводы, отмеченные раньше, уже учтены в балансе (это прошлые расчёты).
+   Переводы после него — исполнение текущего плана: отметка «Перевёл» вычитается из своей строки
+   и не перестраивает остальные строки. */
+const BAL_ACTS=new Set(['exp_add','exp_del','bill_add','bill_edit','bill_del','dish_add','service_add','discount_add','item_del','dish_assign','receipt_import','import','clear']);
+function planEpoch(){let t=0;const up=v=>{if(v>t)t=v};
+ Object.values(S.log).forEach(l=>{if(l&&BAL_ACTS.has(l.a))up(l.at||0)});
+ Object.values(S.expenses).forEach(e=>{if(!e.transfer)up(e.created||0)});Object.values(S.bills).forEach(b=>{up(b.created||0);up(b.editedAt||0)});Object.values(S.items).forEach(i=>up(i.created||0));
+ return t}
 function plan(c){
- const ms=memberList(),base={},tr=Object.entries(S.expenses).filter(([,e])=>e.transfer).map(([id,e])=>({id,...e})).sort((a,b)=>(a.created||0)-(b.created||0));
+ const ep=planEpoch(),ms=memberList(),base={},tr=Object.entries(S.expenses).filter(([,e])=>e.transfer&&(e.created||0)>ep).map(([id,e])=>({id,...e})).sort((a,b)=>(a.created||0)-(b.created||0));
  ms.forEach(m=>base[m.id]=c.bal[m.id]||0);
  tr.forEach(e=>{const v=e.amount*e.rate,o=arr(e.owners);base[e.payer]=(base[e.payer]||0)-v;o.forEach(m=>base[m]=(base[m]||0)+v/o.length)});
  const items=settle(base).map(x=>({...x,paid:0,ids:[]}));
@@ -560,7 +570,7 @@ function plan(c){
  items.forEach(x=>{x.left=Math.max(0,Math.round((x.v-x.paid)*100)/100);x.done=x.left<.5});
  return items;
 }
-function undoPaid(from,to){if(!who())return;if(!canTransfer(from,to))return deny('Отменить перевод могут только '+mname(from)+' или '+mname(to));const ids=Object.entries(S.expenses).filter(([,e])=>e.transfer&&e.payer===from&&arr(e.owners)[0]===to);if(!ids.length)return;
+function undoPaid(from,to){if(!who())return;if(!canTransfer(from,to))return deny('Отменить перевод могут только '+mname(from)+' или '+mname(to));const ep=planEpoch(),ids=Object.entries(S.expenses).filter(([,e])=>e.transfer&&(e.created||0)>ep&&e.payer===from&&arr(e.owners)[0]===to);if(!ids.length)return;
  const sum=ids.reduce((a,[,e])=>a+e.amount*e.rate,0);if(!confirm(`Отменить отметку: ${mname(from)} → ${mname(to)} на ${fmt(sum)}?`))return;
  const up={};ids.forEach(([id])=>up['expenses/'+id]=null);act('transfer_del',`${mname(from)} → ${mname(to)}: ${fmt(sum)}`,up)}
 
