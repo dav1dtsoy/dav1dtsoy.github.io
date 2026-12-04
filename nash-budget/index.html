@@ -99,6 +99,7 @@ button.linkbtn{background:none;padding:0 2px;color:var(--green);text-decoration:
 <div class="actions"><button class="primary" id="authBtn" type="submit" style="width:100%">Войти</button></div>
 </form>
 <div class="row between" style="margin-top:14px;font-size:13px"><span id="authSwitch"></span><button class="linkbtn" id="authForgot" type="button" onclick="setAuthMode('reset')">Забыли пароль?</button></div>
+<p class="sub" style="margin:16px 0 0;text-align:center">Регистрируясь, вы соглашаетесь с <a href="privacy.html" target="_blank" style="color:inherit">политикой конфиденциальности</a></p>
 </div></main>
 </div>
 
@@ -240,7 +241,7 @@ button.linkbtn{background:none;padding:0 2px;color:var(--green);text-decoration:
 </section>
 
 <section id="settings" class="view hidden">
-<div class="panel acct hidden"><h2>Аккаунт</h2><p class="sub">Вы вошли как <b class="acctEmail"></b></p><div class="actions"><button onclick="resetMyPass()">Сменить пароль</button><button class="danger" onclick="signOutNow()">Выйти из аккаунта</button></div></div>
+<div class="panel acct hidden"><h2>Аккаунт</h2><p class="sub">Вы вошли как <b class="acctEmail"></b></p><div class="actions"><button onclick="resetMyPass()">Сменить пароль</button><button class="danger" onclick="signOutNow()">Выйти из аккаунта</button></div><p class="sub" style="margin:14px 0 0"><a href="privacy.html" target="_blank" style="color:inherit">Политика конфиденциальности</a> · <button class="linkbtn" style="color:var(--red)" onclick="deleteAccount()">Удалить аккаунт</button></p></div>
 <div class="panel"><h2>Пригласить друзей</h2><p class="sub">Отправьте эту ссылку друзьям. Все, у кого она есть, после входа в аккаунт видят и редактируют расходы группы — изменения появляются у всех сразу.</p>
 <div class="linkbox"><input id="shareLink" readonly onclick="this.select()"><button class="primary" onclick="copyLink()">Копировать</button></div>
 <div id="syncNotice" class="notice" style="margin-top:12px"></div></div>
@@ -255,7 +256,7 @@ button.linkbtn{background:none;padding:0 2px;color:var(--green);text-decoration:
 <div class="panel"><h2>Удалить группу</h2><p class="sub">Группа, все её чеки, расходы и журнал удалятся у всех участников, ссылка перестанет работать. Перед удалением можно скачать резервную копию выше.</p><div class="actions"><button class="danger ownerOnly" onclick="deleteGroup(gid)">Удалить группу навсегда</button></div></div>
 </section>
 </div>
-<footer>Bill Separator · расчёты ведутся в тенге по сохранённому курсу каждой операции</footer>
+<footer>Bill Separator · расчёты ведутся в тенге по сохранённому курсу каждой операции · <a href="privacy.html" target="_blank" style="color:inherit">Конфиденциальность</a></footer>
 </main>
 </div>
 <div id="whoModal" class="modal hidden"><div class="sheet">
@@ -372,6 +373,20 @@ const IDLE_MAX=7*864e5;
 function idleExpired(u){const last=lsGet('nb-active-'+u.uid,0);return last&&Date.now()-last>IDLE_MAX}
 async function expireSession(u){localStorage.removeItem('nb-active-'+u.uid);try{sessionStorage.setItem('nb-expired',u.email||'1')}catch(e){}const {au,auth}=await loadFirebase();await au.signOut(auth)}
 function touchActive(){if(USER&&!document.hidden){if(idleExpired(USER))return expireSession(USER);lsSet('nb-active-'+USER.uid,Date.now())}}
+// удаление аккаунта: отвязываем имя во всех группах, стираем список групп и сам аккаунт
+async function deleteAccount(){if(!USER)return;
+ const pass=prompt('Удалить аккаунт '+USER.email+'?\n\nЭто нельзя отменить. Записи, которые вы внесли в группы, останутся у других участников, но ваше имя отвяжется от аккаунта.\n\nДля подтверждения введите пароль:');
+ if(!pass)return;
+ try{const {au,auth,d,db}=await loadFirebase(),uid=USER.uid;
+  await au.reauthenticateWithCredential(USER,au.EmailAuthProvider.credential(USER.email,pass));
+  const gs=Object.keys((await d.get(d.ref(db,'users/'+uid+'/groups'))).val()||{});if(gid&&!gs.includes(gid))gs.push(gid);
+  for(const g of gs){try{const up={},ms=(await d.get(d.ref(db,'groups/'+g+'/members'))).val()||{};
+   Object.entries(ms).forEach(([mid,m])=>{if(m&&m.uid===uid)up['members/'+mid+'/uid']=null});
+   if((await d.get(d.ref(db,'groups/'+g+'/meta/ownerUid'))).val()===uid)up['meta/ownerUid']=null;
+   if(Object.keys(up).length)await d.update(d.ref(db,'groups/'+g),up)}catch(e){}}
+  await d.remove(d.ref(db,'users/'+uid));localStorage.removeItem('nb-active-'+uid);localStorage.removeItem('nb-had-account');
+  booted=false;await au.deleteUser(USER);alert('Аккаунт удалён.');location.href=location.pathname}
+ catch(e){toast(['auth/invalid-credential','auth/wrong-password','auth/invalid-login-credentials'].includes(e&&e.code)?'Неверный пароль — аккаунт не удалён':authErr(e))}}
 function myName(){return (USER&&USER.displayName)||pendingName||''}
 function showAuth(){['landing','app'].forEach(i=>$(i).classList.add('hidden'));$('authScreen').classList.remove('hidden');$('authInvite').classList.toggle('hidden',!parseGid(location.search));setAuthMode(parseGid(location.search)&&authMode==='login'&&!lsGet('nb-had-account',false)?'register':authMode);
  let ex=null;try{ex=sessionStorage.getItem('nb-expired');sessionStorage.removeItem('nb-expired')}catch(e){}
