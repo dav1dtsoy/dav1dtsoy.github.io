@@ -78,6 +78,7 @@ button.linkbtn{background:none;padding:0 2px;color:var(--green);text-decoration:
 .gfoot{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px 14px;border-top:1px solid var(--line);background:#fafcfb}
 .authbox{max-width:430px;margin:28px auto}.authbox .field{margin-bottom:12px}.authbox #authMsg{margin-bottom:4px}
 .acctline{font-size:12px;color:#c9ded5;display:flex;align-items:center;gap:8px}
+.sbars{display:flex;align-items:flex-end;gap:2px;height:110px;margin:8px 0 4px}.sbar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;position:relative}.sbar span{display:block;background:#37856b;border-radius:3px 3px 0 0;min-height:1px}.sbar i{order:-1;text-align:center;line-height:12px;font-size:9px;font-style:normal;color:var(--muted)}
 .rep{overflow-x:auto}.rep .sub{font-size:11px}.rep td.n,.rep th.n{white-space:normal}
 @media(max-width:650px){.rep table{font-size:11.5px}.rep th{font-size:9.5px;letter-spacing:0}.rep th,.rep td{padding:8px 3px}.summary{grid-template-columns:1fr 1fr}.summary .card:first-child{grid-column:span 2}.grid,.grid3{grid-template-columns:1fr}header{padding:18px}.big{font-size:21px}table{font-size:12px}.tab{padding:9px 11px;font-size:13px}}
 </style>
@@ -103,9 +104,15 @@ button.linkbtn{background:none;padding:0 2px;color:var(--green);text-decoration:
 </div></main>
 </div>
 
+<!-- ============ СТАТИСТИКА (только администратор) ============ -->
+<div id="statsScreen" class="hidden">
+<header><div class="top"><div><h1>Статистика</h1><p>Bill Separator · регистрации, активность и группы</p></div><div class="hright"><button onclick="goHome()">⌂ К группам</button></div></div></header>
+<main><div id="statsBody"><div class="empty">Загружаем статистику…</div></div></main>
+</div>
+
 <!-- ============ СТАРТОВЫЙ ЭКРАН ============ -->
 <div id="landing" class="hidden">
-<header><div class="top"><div><h1>Bill Separator</h1><p>Общие расходы с друзьями · ресторанные счета · кто кому должен</p></div><div class="hright"><span class="acctline acct hidden"><span class="acctEmail"></span><button class="small" onclick="signOutNow()">Выйти</button></span><span id="landingStatus" class="pill"></span></div></div></header>
+<header><div class="top"><div><h1>Bill Separator</h1><p>Общие расходы с друзьями · ресторанные счета · кто кому должен</p></div><div class="hright"><span class="acctline acct hidden"><span class="acctEmail"></span><a href="?stats=1" class="adminOnly hidden"><button class="small">📊</button></a><button class="small" onclick="signOutNow()">Выйти</button></span><span id="landingStatus" class="pill"></span></div></div></header>
 <main>
 <div id="landingError" class="notice hidden" style="margin-bottom:14px"></div>
 <div id="myGroupsPanel" class="hidden"><div class="row between" style="margin:4px 2px 10px"><h2 style="margin:0;font-size:20px">Мои группы</h2></div><div id="recentGroups"></div></div>
@@ -241,7 +248,7 @@ button.linkbtn{background:none;padding:0 2px;color:var(--green);text-decoration:
 </section>
 
 <section id="settings" class="view hidden">
-<div class="panel acct hidden"><h2>Аккаунт</h2><p class="sub">Вы вошли как <b class="acctEmail"></b></p><div class="actions"><button onclick="resetMyPass()">Сменить пароль</button><button class="danger" onclick="signOutNow()">Выйти из аккаунта</button></div><p class="sub" style="margin:14px 0 0"><a href="privacy.html" target="_blank" style="color:inherit">Политика конфиденциальности</a> · <button class="linkbtn" style="color:var(--red)" onclick="deleteAccount()">Удалить аккаунт</button></p></div>
+<div class="panel acct hidden"><h2>Аккаунт</h2><p class="sub">Вы вошли как <b class="acctEmail"></b></p><div class="actions"><button onclick="resetMyPass()">Сменить пароль</button><button class="danger" onclick="signOutNow()">Выйти из аккаунта</button><a href="?stats=1" class="adminOnly hidden"><button>📊 Статистика</button></a></div><p class="sub" style="margin:14px 0 0"><a href="privacy.html" target="_blank" style="color:inherit">Политика конфиденциальности</a> · <button class="linkbtn" style="color:var(--red)" onclick="deleteAccount()">Удалить аккаунт</button></p></div>
 <div class="panel"><h2>Пригласить друзей</h2><p class="sub">Отправьте эту ссылку друзьям. Все, у кого она есть, после входа в аккаунт видят и редактируют расходы группы — изменения появляются у всех сразу.</p>
 <div class="linkbox"><input id="shareLink" readonly onclick="this.select()"><button class="primary" onclick="copyLink()">Копировать</button></div>
 <div id="syncNotice" class="notice" style="margin-top:12px"></div></div>
@@ -276,7 +283,7 @@ const FB_VER='10.12.2';
 const CFG=window.FIREBASE_CONFIG||null;
 // вход по почте и паролю включается, когда в config.js указан apiKey
 const AUTH=!!(CFG&&CFG.apiKey);
-let USER=null,booted=false,pendingName='',remSig=null;
+let USER=null,booted=false,pendingName='',remSig=null,statsPending=false;
 const CURRENCIES=[['KZT','₸'],['USD','$'],['EUR','€'],['RUB','₽'],['KRW','₩'],['CNY','¥'],['TRY','₺'],['AED','AED'],['THB','฿'],['UZS','сум'],['KGS','сом'],['GEL','₾']];
 const SYM=Object.fromEntries(CURRENCIES);
 const $=id=>document.getElementById(id);
@@ -372,7 +379,7 @@ async function signOutNow(){if(!confirm('Выйти из аккаунта на �
 const IDLE_MAX=7*864e5;
 function idleExpired(u){const last=lsGet('nb-active-'+u.uid,0);return last&&Date.now()-last>IDLE_MAX}
 async function expireSession(u){localStorage.removeItem('nb-active-'+u.uid);try{sessionStorage.setItem('nb-expired',u.email||'1')}catch(e){}const {au,auth}=await loadFirebase();await au.signOut(auth)}
-function touchActive(){if(USER&&!document.hidden){if(idleExpired(USER))return expireSession(USER);lsSet('nb-active-'+USER.uid,Date.now())}}
+function touchActive(){if(USER&&!document.hidden){if(idleExpired(USER))return expireSession(USER);lsSet('nb-active-'+USER.uid,Date.now());statsTouch()}}
 // удаление аккаунта: отвязываем имя во всех группах, стираем список групп и сам аккаунт
 async function deleteAccount(){if(!USER)return;
  const pass=prompt('Удалить аккаунт '+USER.email+'?\n\nЭто нельзя отменить. Записи, которые вы внесли в группы, останутся у других участников, но ваше имя отвяжется от аккаунта.\n\nДля подтверждения введите пароль:');
@@ -400,14 +407,46 @@ async function start(){
    if(!u){if(booted)return location.reload();USER=null;return showAuth()}
    if(idleExpired(u))return expireSession(u);
    USER=u;lsSet('nb-had-account',true);lsSet('nb-active-'+u.uid,Date.now());$('authScreen').classList.add('hidden');renderAccount();
+   statsTouch(true);checkAdmin();
    if(!booted){booted=true;boot();setInterval(touchActive,5*60e3);document.addEventListener('visibilitychange',touchActive)}})}
  catch(e){showAuth();authMsg('Не удалось подключиться к серверу. Проверьте интернет и обновите страницу.')}
 }
+
+/* ---------- статистика ---------- */
+// каждое устройство отмечает свой аккаунт и открытые группы; читать всё может только администратор
+function statsTouch(force){if(!USER||!fb)return;const k='nb-stat-'+USER.uid;if(!force&&Date.now()-lsGet(k,0)<3600e3)return;lsSet(k,Date.now());
+ const c=Date.parse(USER.metadata&&USER.metadata.creationTime)||Date.now();
+ fb.d.update(fb.d.ref(fb.db,'stats/users/'+USER.uid),{email:USER.email||'',created:c,last:Date.now()}).catch(()=>{})}
+function statsGroup(){if(!USER||!fb||!gid)return;fb.d.update(fb.d.ref(fb.db,'stats/groups/'+gid),{created:S.meta.created||null,last:Date.now(),members:memberList().length,accounts:memberList().filter(m=>m.uid).length}).catch(()=>{})}
+async function checkAdmin(){if(!USER)return false;try{const {d,db}=await loadFirebase();const ok=!!(await d.get(d.ref(db,'admins/'+USER.uid))).val();document.querySelectorAll('.adminOnly').forEach(e=>e.classList.toggle('hidden',!ok));return ok}catch(e){return false}}
+async function claimAdmin(){try{const {d,db}=await loadFirebase();await d.set(d.ref(db,'admins/'+USER.uid),true);location.reload()}catch(e){toast('Не получилось: '+e.message)}}
+function dayKey(ts){const d=new Date(ts);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)}
+function bars(title,map,days){const keys=[];for(let i=days-1;i>=0;i--)keys.push(dayKey(Date.now()-i*864e5));const max=Math.max(1,...keys.map(k=>map[k]||0));
+ return `<h3>${title}</h3><div class="sbars">${keys.map(k=>`<div class="sbar" title="${fdate(k)}: ${map[k]||0}"><span style="height:${(map[k]||0)/max*100}%"></span><i>${map[k]||''}</i></div>`).join('')}</div><div class="row between sub"><span>${fdate(keys[0])}</span><span>сегодня</span></div>`}
+async function showStats(){
+ ['landing','app','authScreen'].forEach(i=>$(i).classList.add('hidden'));$('statsScreen').classList.remove('hidden');document.title='Статистика · Bill Separator';
+ const box=$('statsBody');if(!USER){box.innerHTML='<div class="panel empty">Статистика доступна только после входа.</div>';return}
+ try{const {d,db}=await loadFirebase();
+  const admins=(await d.get(d.ref(db,'admins'))).val()||{};
+  if(!admins[USER.uid]){box.innerHTML=Object.keys(admins).length?`<div class="panel"><h2>Нет доступа</h2><p class="sub">Статистику видит только администратор приложения.</p></div>`
+   :`<div class="panel"><h2>Администратор ещё не назначен</h2><p class="sub">Администратор видит статистику по всем пользователям и группам. Назначить себя можно только один раз — дальше добавить администратора сможет лишь владелец проекта через консоль Firebase.</p><div class="actions"><button class="primary" onclick="claimAdmin()">Стать администратором (${esc(USER.email)})</button></div></div>`;return}
+  const users=Object.values((await d.get(d.ref(db,'stats/users'))).val()||{}),groups=Object.values((await d.get(d.ref(db,'stats/groups'))).val()||{});
+  const now=Date.now(),D=864e5,cnt=(a,f)=>a.filter(f).length,byDay=(a,k)=>{const m={};a.forEach(x=>{if(x[k]){const dk=dayKey(x[k]);m[dk]=(m[dk]||0)+1}});return m};
+  users.sort((a,b)=>(b.created||0)-(a.created||0));
+  box.innerHTML=`<section class="summary">
+   <div class="card"><div class="kicker">Пользователей</div><div class="big">${users.length}</div><div class="sub">+${cnt(users,u=>now-u.created<7*D)} за 7 дней · +${cnt(users,u=>now-u.created<D)} за сутки</div></div>
+   <div class="card"><div class="kicker">Активны</div><div class="big">${cnt(users,u=>now-u.last<7*D)}</div><div class="sub">за 7 дней · ${cnt(users,u=>now-u.last<D)} за сутки</div></div>
+   <div class="card"><div class="kicker">Группы</div><div class="big">${groups.length}</div><div class="sub">${cnt(groups,g=>now-g.last<7*D)} активны за 7 дней</div></div></section>
+  <div class="panel"><h2>Регистрации по дням</h2>${bars('',byDay(users,'created'),30)}${bars('Новые группы по дням',byDay(groups,'created'),30)}</div>
+  <div class="panel"><h2>Пользователи</h2><div class="rep"><table><thead><tr><th>Почта</th><th class="n">Регистрация</th><th class="n">Последний заход</th></tr></thead><tbody>${users.map(u=>`<tr><td>${esc(u.email||'—')}</td><td class="n">${u.created?fdate(new Date(u.created).toISOString()):'—'}</td><td class="n">${u.last?fdt(u.last):'—'}</td></tr>`).join('')||'<tr><td colspan="3" class="empty">Пока никого</td></tr>'}</tbody></table></div>
+  <p class="sub" style="margin:10px 0 0">Пользователь попадает в статистику, когда открывает приложение после этого обновления. Дата регистрации берётся из аккаунта, поэтому и у старых пользователей она точная. «Последний заход» обновляется не чаще раза в час.</p></div>`}
+ catch(e){box.innerHTML=`<div class="panel"><h2>Не удалось загрузить</h2><p class="sub">${esc(e.message)}</p><p class="sub">Скорее всего, в консоли Firebase ещё не опубликованы новые правила базы (раздел stats и admins).</p></div>`}}
 
 /* ---------- запуск ---------- */
 function parseGid(s){s=String(s||'').trim();const m=s.match(/[?&]g=([a-z0-9]+)/i);return m?m[1]:(/^[a-z0-9]{6,}$/i.test(s)?s:null)}
 async function boot(){
  initStatic();
+ if(AUTH&&/[?&]stats=1/.test(location.search))return showStats();
  gid=parseGid(location.search);
  if(!gid)return showLanding(/[?&]deleted=1/.test(location.search)?'Группа удалена.':'');
  $('app').classList.remove('hidden');
@@ -421,9 +460,10 @@ async function boot(){
    activeBill=lsGet('nb-bill-'+gid,null);
    const tab=lsGet('nb-tab-'+gid,null);if(tab){showTab(tab);localStorage.removeItem('nb-tab-'+gid)}
    const old=lsGet('nb-me-'+gid,null);
+   statsPending=true;
    if(me())noteVisit();else if(USER&&S.members[old]&&!S.members[old].uid)setMe(old);else openWho();
    setInterval(()=>{if(me()&&!document.hidden)put('seen/'+me(),Date.now())},5*60e3)}
-  rememberGroup();renderAll();
+  rememberGroup();renderAll();if(statsPending){statsPending=false;statsGroup()}
  },err=>{clearTimeout(timer);$('loading').textContent='Ошибка доступа к данным: '+err.message});
 }
 const groupData={};
