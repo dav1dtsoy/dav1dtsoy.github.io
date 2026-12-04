@@ -440,7 +440,9 @@ function statsTouch(force){if(!USER||!fb)return;const k='nb-stat-'+USER.uid;if(!
  const c=Date.parse(USER.metadata&&USER.metadata.creationTime)||Date.now();
  fb.d.update(fb.d.ref(fb.db,'stats/users/'+USER.uid),{email:USER.email||'',created:c,last:Date.now()}).catch(()=>{})}
 function statsGroup(){if(!USER||!fb||!gid)return;fb.d.update(fb.d.ref(fb.db,'stats/groups/'+gid),{created:S.meta.created||null,last:Date.now(),members:memberList().length,accounts:memberList().filter(m=>m.uid).length}).catch(()=>{})}
-async function checkAdmin(){if(!USER)return false;try{const {d,db}=await loadFirebase();const ok=!!(await d.get(d.ref(db,'admins/'+USER.uid))).val();document.querySelectorAll('.adminOnly').forEach(e=>e.classList.toggle('hidden',!ok));return ok}catch(e){return false}}
+// кнопку 📊 видит администратор, а пока администратора нет — любой вошедший (чтобы им можно было стать)
+async function checkAdmin(){if(!USER)return false;try{const {d,db}=await loadFirebase(),all=(await d.get(d.ref(db,'admins'))).val()||{},ok=!!all[USER.uid],show=ok||!Object.keys(all).length;
+ document.querySelectorAll('.adminOnly').forEach(e=>{e.classList.toggle('hidden',!show);const b=e.querySelector('button');if(b&&!ok)b.textContent=b.textContent.includes('Статистика')?'📊 Стать администратором':'📊 Стать админом'});return ok}catch(e){return false}}
 async function claimAdmin(){try{const {d,db}=await loadFirebase();await d.set(d.ref(db,'admins/'+USER.uid),true);location.reload()}catch(e){toast('Не получилось: '+e.message)}}
 function dayKey(ts){const d=new Date(ts);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)}
 function bars(title,map,days){const keys=[];for(let i=days-1;i>=0;i--)keys.push(dayKey(Date.now()-i*864e5));const max=Math.max(1,...keys.map(k=>map[k]||0));
