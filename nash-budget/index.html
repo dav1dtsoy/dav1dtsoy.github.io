@@ -76,14 +76,34 @@ button.linkbtn{background:none;padding:0 2px;color:var(--green);text-decoration:
 .brow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none;font-size:14px}
 .brow:last-child{border-bottom:0}.brow:hover strong{text-decoration:underline}.brow .amount{font-weight:700}
 .gfoot{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px 14px;border-top:1px solid var(--line);background:#fafcfb}
+.authbox{max-width:430px;margin:28px auto}.authbox .field{margin-bottom:12px}.authbox #authMsg{margin-bottom:4px}
+.acctline{font-size:12px;color:#c9ded5;display:flex;align-items:center;gap:8px}
 @media(max-width:650px){.summary{grid-template-columns:1fr 1fr}.summary .card:first-child{grid-column:span 2}.grid,.grid3{grid-template-columns:1fr}header{padding:18px}.big{font-size:21px}table{font-size:12px}.tab{padding:9px 11px;font-size:13px}}
 </style>
 </head>
 <body>
 
+<!-- ============ ВХОД ============ -->
+<div id="authScreen" class="hidden">
+<header><div class="top"><div><h1>Bill Separator</h1><p>Общие расходы с друзьями · ресторанные счета · кто кому должен</p></div></div></header>
+<main><div class="panel authbox">
+<div id="authInvite" class="notice ok hidden" style="margin-bottom:14px">Вас пригласили в группу. Войдите или зарегистрируйтесь — и группа сразу откроется.</div>
+<h2 id="authTitle">Вход</h2>
+<form onsubmit="authSubmit(event)" novalidate>
+<div class="field hidden" id="authNameField"><label>Ваше имя</label><input id="authName" autocomplete="name" placeholder="Как вас зовут друзья"></div>
+<div class="field"><label>Почта</label><input id="authEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com"></div>
+<div class="field" id="authPassField"><label>Пароль</label><input id="authPass" type="password" autocomplete="current-password" placeholder="Минимум 6 символов"></div>
+<div class="field hidden" id="authPass2Field"><label>Повторите пароль</label><input id="authPass2" type="password" autocomplete="new-password"></div>
+<div id="authMsg" class="notice hidden"></div>
+<div class="actions"><button class="primary" id="authBtn" type="submit" style="width:100%">Войти</button></div>
+</form>
+<div class="row between" style="margin-top:14px;font-size:13px"><span id="authSwitch"></span><button class="linkbtn" id="authForgot" type="button" onclick="setAuthMode('reset')">Забыли пароль?</button></div>
+</div></main>
+</div>
+
 <!-- ============ СТАРТОВЫЙ ЭКРАН ============ -->
 <div id="landing" class="hidden">
-<header><div class="top"><div><h1>Bill Separator</h1><p>Общие расходы с друзьями · ресторанные счета · кто кому должен</p></div><span id="landingStatus" class="pill"></span></div></header>
+<header><div class="top"><div><h1>Bill Separator</h1><p>Общие расходы с друзьями · ресторанные счета · кто кому должен</p></div><div class="hright"><span class="acctline acct hidden"><span class="acctEmail"></span><button class="small" onclick="signOutNow()">Выйти</button></span><span id="landingStatus" class="pill"></span></div></div></header>
 <main>
 <div id="landingError" class="notice hidden" style="margin-bottom:14px"></div>
 <div id="myGroupsPanel" class="hidden"><div class="row between" style="margin:4px 2px 10px"><h2 style="margin:0;font-size:20px">Мои группы</h2></div><div id="recentGroups"></div></div>
@@ -219,13 +239,14 @@ button.linkbtn{background:none;padding:0 2px;color:var(--green);text-decoration:
 </section>
 
 <section id="settings" class="view hidden">
-<div class="panel"><h2>Пригласить друзей</h2><p class="sub">Отправьте эту ссылку друзьям. Все, у кого она есть, видят и редактируют расходы группы — изменения появляются у всех сразу.</p>
+<div class="panel acct hidden"><h2>Аккаунт</h2><p class="sub">Вы вошли как <b class="acctEmail"></b></p><div class="actions"><button onclick="resetMyPass()">Сменить пароль</button><button class="danger" onclick="signOutNow()">Выйти из аккаунта</button></div></div>
+<div class="panel"><h2>Пригласить друзей</h2><p class="sub">Отправьте эту ссылку друзьям. Все, у кого она есть, после входа в аккаунт видят и редактируют расходы группы — изменения появляются у всех сразу.</p>
 <div class="linkbox"><input id="shareLink" readonly onclick="this.select()"><button class="primary" onclick="copyLink()">Копировать</button></div>
 <div id="syncNotice" class="notice" style="margin-top:12px"></div></div>
 <div class="panel"><h2>Участники</h2><p class="sub">Можно добавить сколько угодно участников. Переименование меняет имя во всех записях. Удалить можно только того, кто ещё не участвует ни в одном расходе.</p>
 <div id="memberList"></div>
 <div class="linkbox" style="margin-top:12px"><input id="newMemberName" placeholder="Имя нового участника" onkeydown="if(event.key==='Enter')addMember()"><button class="primary" onclick="addMember()">Добавить</button></div>
-<h3>Это я</h3><p class="sub">Выберите себя — вы будете подставляться как плательщик по умолчанию на этом устройстве.</p>
+<h3>Это я</h3><p class="sub">Выберите себя — вы будете подставляться как плательщик по умолчанию. Выбор привязан к вашему аккаунту и работает на всех ваших устройствах.</p>
 <select id="meSelect" style="max-width:280px" onchange="setMe(this.value)"></select>
 </div>
 <div class="panel"><h2>Название группы</h2><div class="linkbox"><input id="groupNameInput"><button onclick="saveGroupName()">Сохранить</button></div></div>
@@ -238,7 +259,7 @@ button.linkbtn{background:none;padding:0 2px;color:var(--green);text-decoration:
 </div>
 <div id="whoModal" class="modal hidden"><div class="sheet">
 <h2 style="margin:0 0 6px">Кто вы?</h2>
-<p class="sub" style="font-size:13px">Выберите своё имя — так в журнале будет видно, кто что добавил или изменил. Выбор запомнится на этом устройстве.</p>
+<p class="sub" style="font-size:13px">Выберите своё имя — так в журнале будет видно, кто что добавил или изменил. Имя привяжется к вашему аккаунту.</p>
 <div id="whoList" class="people" style="margin-top:12px"></div>
 <h3 style="font-size:14px;margin:16px 0 6px">Меня нет в списке</h3>
 <div class="linkbox"><input id="whoNew" placeholder="Ваше имя" onkeydown="if(event.key==='Enter')joinAs()"><button class="primary" onclick="joinAs()">Добавить меня</button></div>
@@ -247,10 +268,13 @@ button.linkbtn{background:none;padding:0 2px;color:var(--green);text-decoration:
 <div id="lightbox" class="modal hidden" onclick="this.classList.add('hidden')"><img id="lbImg" alt="Фото чека" style="max-width:100%;max-height:92vh;border-radius:10px;background:#fff"></div>
 <div id="toast" class="hidden"></div>
 
-<script src="config.js?v=2"></script>
+<script src="config.js?v=3"></script>
 <script>
 const FB_VER='10.12.2';
 const CFG=window.FIREBASE_CONFIG||null;
+// вход по почте и паролю включается, когда в config.js указан apiKey
+const AUTH=!!(CFG&&CFG.apiKey);
+let USER=null,booted=false,pendingName='',remSig=null;
 const CURRENCIES=[['KZT','₸'],['USD','$'],['EUR','€'],['RUB','₽'],['KRW','₩'],['CNY','¥'],['TRY','₺'],['AED','AED'],['THB','฿'],['UZS','сум'],['KGS','сом'],['GEL','₾']];
 const SYM=Object.fromEntries(CURRENCIES);
 const $=id=>document.getElementById(id);
@@ -296,7 +320,8 @@ function localStore(id){
   async init(data){lsSet(key,data)}};
 }
 let fb=null;
-async function loadFirebase(){if(fb)return fb;const [a,d]=await Promise.all([import(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-app.js`),import(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-database.js`)]);const app=a.initializeApp(CFG);fb={d,db:d.getDatabase(app)};return fb}
+async function loadFirebase(){if(fb)return fb;const u=`https://www.gstatic.com/firebasejs/${FB_VER}/`;const [a,d,au]=await Promise.all([import(u+'firebase-app.js'),import(u+'firebase-database.js'),AUTH?import(u+'firebase-auth.js'):null]);const app=a.initializeApp(CFG);
+ fb={d,db:d.getDatabase(app),au,auth:AUTH?au.getAuth(app):null};if(fb.auth)fb.auth.languageCode='ru';return fb}
 async function cloudStore(id){
  const {d,db}=await loadFirebase(),base='groups/'+id,r=p=>d.ref(db,p?base+'/'+p:base);let who=null,conn=false;
  // «сейчас в приложении»: запись удаляется сервером сама, когда устройство отключается
@@ -316,6 +341,45 @@ function put(path,val){return Promise.resolve(store.set(path,val)).catch(e=>toas
 function putMany(obj){return Promise.resolve(store.update(obj)).catch(e=>toast('Не удалось сохранить: '+e.message))}
 function setStatus(s){const el=$('syncStatus');el.className='pill'+(s==='offline'?' off':s==='local'?' local':'');el.textContent=s==='online'?'● Синхронизировано':s==='offline'?'Нет связи · сохранится позже':'Только это устройство'}
 
+/* ---------- вход по почте и паролю ---------- */
+let authMode='login';
+const AUTH_ERR={'auth/invalid-email':'Неверный формат почты','auth/missing-email':'Введите почту','auth/missing-password':'Введите пароль','auth/invalid-credential':'Неверная почта или пароль','auth/invalid-login-credentials':'Неверная почта или пароль','auth/wrong-password':'Неверная почта или пароль','auth/user-not-found':'Аккаунт с такой почтой не найден','auth/email-already-in-use':'Эта почта уже зарегистрирована — войдите с ней','auth/weak-password':'Слишком простой пароль: нужно минимум 6 символов','auth/too-many-requests':'Слишком много попыток. Подождите пару минут и попробуйте снова','auth/network-request-failed':'Нет связи с сервером. Проверьте интернет','auth/user-disabled':'Этот аккаунт заблокирован','auth/operation-not-allowed':'Вход по почте пока не включён в настройках Firebase'};
+function authErr(e){return AUTH_ERR[e&&e.code]||('Ошибка: '+((e&&e.message)||'неизвестная'))}
+function authMsg(t,ok){const el=$('authMsg');el.textContent=t||'';el.className='notice'+(ok?' ok':'')+(t?'':' hidden')}
+function setAuthMode(m){authMode=m;const reg=m==='register',reset=m==='reset';
+ $('authTitle').textContent=reg?'Регистрация':reset?'Сброс пароля':'Вход';
+ $('authNameField').classList.toggle('hidden',!reg);$('authPassField').classList.toggle('hidden',reset);$('authPass2Field').classList.toggle('hidden',!reg);
+ $('authPass').setAttribute('autocomplete',reg?'new-password':'current-password');
+ $('authBtn').textContent=reg?'Создать аккаунт':reset?'Отправить ссылку для сброса':'Войти';
+ $('authSwitch').innerHTML=reg?'Уже есть аккаунт? <button class="linkbtn" type="button" onclick="setAuthMode(\'login\')">Войти</button>':reset?'<button class="linkbtn" type="button" onclick="setAuthMode(\'login\')">← Вернуться ко входу</button>':'Нет аккаунта? <button class="linkbtn" type="button" onclick="setAuthMode(\'register\')">Зарегистрироваться</button>';
+ $('authForgot').classList.toggle('hidden',m!=='login');authMsg('')}
+async function authSubmit(ev){if(ev)ev.preventDefault();const email=$('authEmail').value.trim(),pass=$('authPass').value,btn=$('authBtn');
+ if(!email)return authMsg('Введите почту');
+ if(authMode==='register'){if(!$('authName').value.trim())return authMsg('Введите ваше имя');if(pass.length<6)return authMsg('Пароль должен быть не короче 6 символов');if(pass!==$('authPass2').value)return authMsg('Пароли не совпадают')}
+ else if(authMode==='login'&&!pass)return authMsg('Введите пароль');
+ btn.disabled=true;authMsg('');
+ try{const {au,auth}=await loadFirebase();
+  if(authMode==='reset'){await au.sendPasswordResetEmail(auth,email);authMsg('Готово! Ссылка для нового пароля отправлена на '+email+'. Если письма нет, проверьте папку «Спам».',true)}
+  else if(authMode==='register'){pendingName=$('authName').value.trim();const cr=await au.createUserWithEmailAndPassword(auth,email,pass);await au.updateProfile(cr.user,{displayName:pendingName}).catch(()=>{})}
+  else await au.signInWithEmailAndPassword(auth,email,pass)}
+ catch(e){authMsg(authErr(e))}
+ finally{btn.disabled=false}}
+async function resetMyPass(){if(!USER)return;try{const {au,auth}=await loadFirebase();await au.sendPasswordResetEmail(auth,USER.email);toast('Ссылка для смены пароля отправлена на '+USER.email)}catch(e){toast(authErr(e))}}
+async function signOutNow(){if(!confirm('Выйти из аккаунта на этом устройстве?'))return;try{const {au,auth}=await loadFirebase();await au.signOut(auth)}catch(e){toast(authErr(e))}}
+function myName(){return (USER&&USER.displayName)||pendingName||''}
+function showAuth(){['landing','app'].forEach(i=>$(i).classList.add('hidden'));$('authScreen').classList.remove('hidden');$('authInvite').classList.toggle('hidden',!parseGid(location.search));setAuthMode(parseGid(location.search)&&authMode==='login'&&!lsGet('nb-had-account',false)?'register':authMode)}
+function renderAccount(){document.querySelectorAll('.acctEmail').forEach(e=>e.textContent=USER?USER.email:'');document.querySelectorAll('.acct').forEach(e=>e.classList.toggle('hidden',!USER))}
+// без apiKey приложение работает как раньше; с ним — сначала вход, потом группы
+async function start(){
+ if(!AUTH)return boot();
+ try{const {au,auth}=await loadFirebase();
+  au.onAuthStateChanged(auth,u=>{
+   if(!u){if(booted)return location.reload();USER=null;return showAuth()}
+   USER=u;lsSet('nb-had-account',true);$('authScreen').classList.add('hidden');renderAccount();
+   if(!booted){booted=true;boot()}})}
+ catch(e){showAuth();authMsg('Не удалось подключиться к серверу. Проверьте интернет и обновите страницу.')}
+}
+
 /* ---------- запуск ---------- */
 function parseGid(s){s=String(s||'').trim();const m=s.match(/[?&]g=([a-z0-9]+)/i);return m?m[1]:(/^[a-z0-9]{6,}$/i.test(s)?s:null)}
 async function boot(){
@@ -332,7 +396,8 @@ async function boot(){
    $('loading').classList.add('hidden');$('content').classList.remove('hidden');
    activeBill=lsGet('nb-bill-'+gid,null);
    const tab=lsGet('nb-tab-'+gid,null);if(tab){showTab(tab);localStorage.removeItem('nb-tab-'+gid)}
-   if(me())noteVisit();else openWho();
+   const old=lsGet('nb-me-'+gid,null);
+   if(me())noteVisit();else if(USER&&S.members[old]&&!S.members[old].uid)setMe(old);else openWho();
    setInterval(()=>{if(me()&&!document.hidden)put('seen/'+me(),Date.now())},5*60e3)}
   rememberGroup();renderAll();
  },err=>{clearTimeout(timer);$('loading').textContent='Ошибка доступа к данным: '+err.message});
@@ -341,6 +406,8 @@ const groupData={};
 async function showLanding(err){
  $('app').classList.add('hidden');$('landing').classList.remove('hidden');
  $('landingStatus').textContent=CFG?'Синхронизация включена':'Без синхронизации';
+ if(AUTH&&myName()&&$('newMembers').value.trim()==='Галина')$('newMembers').value=myName()+'\n';
+ if(USER)await syncAccountGroups();
  if(err){$('landingError').textContent=err;$('landingError').classList.remove('hidden')}
  const rec=lsGet('nb-recent',[]);renderMyGroups();if(!rec.length)return;
  if(!CFG){rec.forEach(g=>groupData[g.id]=lsGet('nb-group-'+g.id,null)?norm(lsGet('nb-group-'+g.id,null)):null);return renderMyGroups()}
@@ -366,8 +433,13 @@ async function deleteGroup(id){
   forgetGroup(id);['nb-bill-','nb-me-','nb-visit-','nb-tab-'].forEach(k=>localStorage.removeItem(k+id));location.replace(location.pathname+'?deleted=1')}
  catch(e){toast('Не удалось удалить: '+e.message)}
 }
-function rememberGroup(){let rec=lsGet('nb-recent',[]).filter(g=>g.id!==gid);rec.unshift({id:gid,name:S.meta.name||'Группа',members:memberList().map(m=>m.name).join(', ')});lsSet('nb-recent',rec.slice(0,40))}
-function forgetGroup(id){lsSet('nb-recent',lsGet('nb-recent',[]).filter(g=>g.id!==id))}
+function rememberGroup(){let rec=lsGet('nb-recent',[]).filter(g=>g.id!==gid);rec.unshift({id:gid,name:S.meta.name||'Группа',members:memberList().map(m=>m.name).join(', ')});lsSet('nb-recent',rec.slice(0,40));
+ if(USER&&fb&&remSig!==gid+':'+S.meta.name){remSig=gid+':'+S.meta.name;fb.d.set(fb.d.ref(fb.db,'users/'+USER.uid+'/groups/'+gid),{name:S.meta.name||'Группа',at:Date.now()}).catch(()=>{})}}
+function forgetGroup(id){lsSet('nb-recent',lsGet('nb-recent',[]).filter(g=>g.id!==id));if(USER&&fb)fb.d.remove(fb.d.ref(fb.db,'users/'+USER.uid+'/groups/'+id)).catch(()=>{})}
+// список групп хранится в аккаунте: вошли на новом телефоне — группы на месте
+async function syncAccountGroups(){try{const {d,db}=await loadFirebase(),ref=d.ref(db,'users/'+USER.uid+'/groups'),acc=(await d.get(ref)).val()||{};const rec=lsGet('nb-recent',[]);
+ Object.entries(acc).sort((a,b)=>(b[1].at||0)-(a[1].at||0)).forEach(([id,g])=>{if(!rec.some(r=>r.id===id))rec.push({id,name:g.name||'Группа',members:''})});
+ const up={};rec.forEach(r=>{if(!acc[r.id])up[r.id]={name:r.name||'Группа',at:Date.now()}});if(Object.keys(up).length)d.update(ref,up).catch(()=>{});lsSet('nb-recent',rec.slice(0,40))}catch(e){}}
 function goHome(){location.href=location.pathname}
 function joinGroup(){const g=parseGid($('joinCode').value);if(!g)return toast('Не похоже на ссылку или код группы');location.href=location.pathname+'?g='+g}
 async function createGroup(){
@@ -393,8 +465,12 @@ function nextOrder(){return Math.max(0,...memberList().map(m=>m.order||0))+1}
 function addMember(){if(!who())return;const n=$('newMemberName').value.trim();if(!n)return;if(memberList().some(m=>m.name.toLowerCase()===n.toLowerCase()))return toast('Такой участник уже есть');act('member_add',n,{['members/'+rid(8)]:{name:n,order:nextOrder()}});$('newMemberName').value='';toast(n+' добавлен(а)')}
 function renameMember(id){if(!who())return;const inp=document.querySelector(`[data-mid="${id}"]`),n=inp.value.trim(),old=mname(id);if(!n)return toast('Имя не может быть пустым');if(n===old)return;if(memberList().some(m=>m.id!==id&&m.name.toLowerCase()===n.toLowerCase()))return toast('Такое имя уже есть');act('member_rename',`${old} → ${n}`,{['members/'+id+'/name']:n});toast('Имя сохранено')}
 function removeMember(id){if(!who())return;if(memberUsed(id))return toast('Нельзя удалить: участник есть в расходах или счетах');if(memberList().length<=2)return toast('В группе должно остаться хотя бы двое');if(confirm('Удалить участника «'+mname(id)+'»?')){if(id===me())lsSet('nb-me-'+gid,null);act('member_del',mname(id),{['members/'+id]:null})}}
-function setMe(id){lsSet('nb-me-'+gid,id||null);lsSet('nb-visit-'+gid,0);renderSelects(true);renderMeBtn();if(id)noteVisit()}
-function me(){const id=lsGet('nb-me-'+gid,null);return S.members[id]?id:null}
+function takenByOther(id){const u=S.members[id]&&S.members[id].uid;return !!(USER&&u&&u!==USER.uid)}
+async function setMe(id){
+ if(USER){if(id&&takenByOther(id)){renderSelects(true);return toast('«'+mname(id)+'» уже привязан(а) к другому аккаунту')}
+  const cur=me(),up={};if(cur&&cur!==id)up['members/'+cur+'/uid']=null;if(id&&cur!==id)up['members/'+id+'/uid']=USER.uid;if(Object.keys(up).length)await putMany(up)}
+ lsSet('nb-me-'+gid,id||null);lsSet('nb-visit-'+gid,0);renderSelects(true);renderMeBtn();if(id)noteVisit()}
+function me(){if(USER){const f=Object.entries(S.members).find(([,m])=>m.uid===USER.uid);return f?f[0]:null}const id=lsGet('nb-me-'+gid,null);return S.members[id]?id:null}
 
 /* ---------- кто я и журнал ---------- */
 function who(){const m=me();if(!m)openWho();return m}
@@ -403,11 +479,11 @@ function stamp(){return {by:me(),at:Date.now()}}
 function act(a,t,up){const m=me();if(!m){openWho();return false}up['log/'+rid(12)]={by:m,at:Date.now(),a,t:t||''};putMany(up);return true}
 function noteVisit(){const m=me();if(!m||!store)return;store.presence(m);const up={['seen/'+m]:Date.now()},k='nb-visit-'+gid;
  if(Date.now()-lsGet(k,0)>3*3600e3){up['log/'+rid(12)]={by:m,at:Date.now(),a:'visit',t:''};lsSet(k,Date.now())}putMany(up)}
-function openWho(){$('whoList').innerHTML=memberList().map(m=>`<button class="person" onclick="pickMe('${m.id}')">${esc(m.name)}</button>`).join('');$('whoNew').value='';$('whoModal').classList.remove('hidden')}
+function openWho(){$('whoList').innerHTML=memberList().map(m=>takenByOther(m.id)?`<button class="person" disabled title="Уже привязан(а) к другому аккаунту">${esc(m.name)} 🔒</button>`:`<button class="person" onclick="pickMe('${m.id}')">${esc(m.name)}</button>`).join('');$('whoNew').value=myName();$('whoModal').classList.remove('hidden')}
 function closeWho(){$('whoModal').classList.add('hidden')}
-function pickMe(id){setMe(id);closeWho();toast('Привет, '+mname(id)+'!')}
+async function pickMe(id){if(takenByOther(id))return toast('«'+mname(id)+'» уже привязан(а) к другому аккаунту');await setMe(id);closeWho();toast('Привет, '+mname(id)+'!')}
 function joinAs(){const n=$('whoNew').value.trim();if(!n)return toast('Введите имя');const ex=memberList().find(m=>m.name.toLowerCase()===n.toLowerCase());if(ex)return pickMe(ex.id);
- const id=rid(8);putMany({['members/'+id]:{name:n,order:nextOrder()},['log/'+rid(12)]:{by:id,at:Date.now(),a:'member_join',t:''}});pickMe(id)}
+ const id=rid(8);putMany({['members/'+id]:{name:n,order:nextOrder(),...(USER?{uid:USER.uid}:{})},['log/'+rid(12)]:{by:id,at:Date.now(),a:'member_join',t:''}});pickMe(id)}
 function renderMeBtn(){const m=me();$('meBtn').textContent=m?'Я: '+mname(m):'Кто я?'}
 function fdt(ts){return new Date(ts).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
 function byLine(o){return o&&o.by?`<span class="by">внёс(ла) ${esc(mname(o.by))}${o.at?', '+fdt(o.at):''}</span>`:''}
@@ -553,7 +629,7 @@ function renderPickers(){
 function renderSelects(force){
  const ms=memberList(),opts=ms.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('');
  document.querySelectorAll('.memberSelect').forEach(s=>{const v=s.value;if(s.dataset.sig!==opts||force){s.innerHTML=opts;s.dataset.sig=opts;s.value=S.members[v]&&!force?v:(me()||ms[0]?.id||'')}});
- const ms2=$('meSelect');const o2='<option value="">— не выбрано —</option>'+opts;if(ms2.dataset.sig!==o2){ms2.innerHTML=o2;ms2.dataset.sig=o2}ms2.value=me()||'';
+ const ms2=$('meSelect');const o2='<option value="">— не выбрано —</option>'+ms.map(m=>`<option value="${m.id}"${takenByOther(m.id)?' disabled':''}>${esc(m.name)}${takenByOther(m.id)?' 🔒':''}</option>`).join('');if(ms2.dataset.sig!==o2){ms2.innerHTML=o2;ms2.dataset.sig=o2}ms2.value=me()||'';
 }
 function billsSorted(){return Object.entries(S.bills).map(([id,b])=>({id,...b})).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0))}
 function renderBills(){
@@ -605,7 +681,7 @@ function renderSettings(){
  $('shareLink').value=shareUrl();
  const gi=$('groupNameInput');if(document.activeElement!==gi)gi.value=S.meta.name||'';
  $('syncNotice').className='notice'+(store.kind==='cloud'?' ok':'');
- $('syncNotice').textContent=store.kind==='cloud'?'Синхронизация включена: данные хранятся в облаке и обновляются у всех участников в реальном времени. Изменения, сделанные без интернета, отправятся автоматически при подключении. Делитесь ссылкой только с теми, кому доверяете: по ней можно редактировать расходы.':'Синхронизация пока не настроена: данные хранятся только в этом браузере.';
+ $('syncNotice').textContent=store.kind==='cloud'?'Синхронизация включена: данные хранятся в облаке и обновляются у всех участников в реальном времени. Изменения, сделанные без интернета, отправятся автоматически при подключении. '+(AUTH?'Открыть группу могут только пользователи, вошедшие в аккаунт. ':'')+'Делитесь ссылкой только с теми, кому доверяете: по ней можно редактировать расходы.':'Синхронизация пока не настроена: данные хранятся только в этом браузере.';
  const ms=memberList(),sig=ms.map(m=>m.id+':'+m.name+':'+memberUsed(m.id)).join('|'),box=$('memberList');
  if(sig===memSig||box.contains(document.activeElement))return;memSig=sig;
  box.innerHTML=ms.map(m=>`<div class="mrow"><input data-mid="${m.id}" value="${esc(m.name)}" onkeydown="if(event.key==='Enter')renameMember('${m.id}')"><button class="small" onclick="renameMember('${m.id}')">Сохранить</button><button class="danger small" onclick="removeMember('${m.id}')" ${memberUsed(m.id)?'disabled title="Участвует в расходах"':''}>Удалить</button></div>`).join('');
@@ -679,7 +755,7 @@ function toggleOwner(id,mid){
  const reuse=lastAssign&&lastAssign.item===id&&Date.now()-lastAssign.at<120e3,lid=reuse?lastAssign.log:rid(12);lastAssign={item:id,log:lid,at:Date.now()};
  putMany({['items/'+id+'/owners']:n.length?n:null,['log/'+lid]:{by:me(),at:Date.now(),a:'dish_assign',t:`«${i.name}»: ${rawNames(n)||'никто'}`}});
 }
-if(!MOVED){boot();if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if(!MOVED){start();if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script>
 </body>
 </html>
