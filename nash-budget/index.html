@@ -174,7 +174,7 @@ button.linkbtn{background:none;padding:0 2px;color:var(--green);text-decoration:
 
 <div id="billArea" class="hidden">
 <div class="panel">
- <div class="itemtop"><div><h2 id="billTitle" style="margin:0"></h2><div class="sub" id="billMeta"></div></div><div class="row"><button class="ghost small" onclick="toggleEditBill()">Изменить</button><button class="danger small" onclick="deleteBill()">Удалить счёт</button></div></div>
+ <div class="itemtop"><div><h2 id="billTitle" style="margin:0"></h2><div class="sub" id="billMeta"></div></div><div class="row"><button class="ghost small" id="ebBtn" onclick="toggleEditBill()">Изменить</button><button class="danger small" id="dbBtn" onclick="deleteBill()">Удалить счёт</button></div></div>
  <div id="editBillForm" class="hidden" style="margin-top:12px">
  <div class="grid">
   <div class="field"><label>Название</label><input id="ebName"></div>
@@ -247,11 +247,11 @@ button.linkbtn{background:none;padding:0 2px;color:var(--green);text-decoration:
 <div id="memberList"></div>
 <div class="linkbox" style="margin-top:12px"><input id="newMemberName" placeholder="Имя нового участника" onkeydown="if(event.key==='Enter')addMember()"><button class="primary" onclick="addMember()">Добавить</button></div>
 <h3>Это я</h3><p class="sub">Выберите себя — вы будете подставляться как плательщик по умолчанию. Выбор привязан к вашему аккаунту и работает на всех ваших устройствах.</p>
-<select id="meSelect" style="max-width:280px" onchange="setMe(this.value)"></select>
+<select id="meSelect" style="max-width:280px" onchange="setMe(this.value)"></select><div id="meLockNote" class="sub hidden" style="margin-top:6px">🔒 Вы уже вносили записи под этим именем, поэтому сменить его нельзя.</div>
 </div>
-<div class="panel"><h2>Название группы</h2><div class="linkbox"><input id="groupNameInput"><button onclick="saveGroupName()">Сохранить</button></div></div>
-<div class="panel"><h2>Резервная копия и перенос данных</h2><p class="sub">Импорт добавляет данные из файла в эту группу — подходит и для резервной копии из старой версии «Наш бюджет — 7». Участники сопоставляются по имени.</p><div class="actions"><button onclick="exportJSON()">Скачать резервную копию JSON</button><button onclick="exportCSV()">Экспортировать в CSV</button><label class="tab" style="display:inline-flex;align-items:center;gap:6px">Импортировать JSON<input type="file" accept=".json,application/json" style="display:none" onchange="importJSON(event)"></label></div><div class="actions"><button class="danger" onclick="clearAll()">Удалить все расходы и счета</button></div></div>
-<div class="panel"><h2>Удалить группу</h2><p class="sub">Группа, все её чеки, расходы и журнал удалятся у всех участников, ссылка перестанет работать. Перед удалением можно скачать резервную копию выше.</p><div class="actions"><button class="danger" onclick="deleteGroup(gid)">Удалить группу навсегда</button></div></div>
+<div class="panel"><h2>Название группы</h2><div class="linkbox"><input id="groupNameInput"><button class="ownerOnly" onclick="saveGroupName()">Сохранить</button></div><p class="sub" id="ownerLine" style="margin:10px 0 0"></p></div>
+<div class="panel"><h2>Резервная копия и перенос данных</h2><p class="sub">Импорт добавляет данные из файла в эту группу — подходит и для резервной копии из старой версии «Наш бюджет — 7». Участники сопоставляются по имени.</p><div class="actions"><button onclick="exportJSON()">Скачать резервную копию JSON</button><button onclick="exportCSV()">Экспортировать в CSV</button><label class="tab" style="display:inline-flex;align-items:center;gap:6px">Импортировать JSON<input type="file" accept=".json,application/json" style="display:none" onchange="importJSON(event)"></label></div><div class="actions"><button class="danger ownerOnly" onclick="clearAll()">Удалить все расходы и счета</button></div></div>
+<div class="panel"><h2>Удалить группу</h2><p class="sub">Группа, все её чеки, расходы и журнал удалятся у всех участников, ссылка перестанет работать. Перед удалением можно скачать резервную копию выше.</p><div class="actions"><button class="danger ownerOnly" onclick="deleteGroup(gid)">Удалить группу навсегда</button></div></div>
 </section>
 </div>
 <footer>Bill Separator · расчёты ведутся в тенге по сохранённому курсу каждой операции</footer>
@@ -419,13 +419,14 @@ function withS(data,fn){const o=S;S=data;try{return fn()}finally{S=o}}
 function renderMyGroups(){
  const rec=lsGet('nb-recent',[]);$('myGroupsPanel').classList.toggle('hidden',!rec.length);
  $('recentGroups').innerHTML=rec.map(g=>{const data=groupData[g.id],gone=data===null||(data&&!Object.keys(data.members).length);
-  const foot=`<div class="gfoot"><a href="?g=${esc(g.id)}"><button class="primary small">Открыть</button></a><button class="ghost small" onclick="forgetGroup('${esc(g.id)}');renderMyGroups()">Убрать из списка</button>${gone?'':`<button class="danger small" onclick="deleteGroup('${esc(g.id)}')">Удалить группу</button>`}</div>`;
+  const foot=`<div class="gfoot"><a href="?g=${esc(g.id)}"><button class="primary small">Открыть</button></a><button class="ghost small" onclick="forgetGroup('${esc(g.id)}');renderMyGroups()">Убрать из списка</button>${gone||(data&&!isOwner(data.meta))?'':`<button class="danger small" onclick="deleteGroup('${esc(g.id)}')">Удалить группу</button>`}</div>`;
   if(gone)return `<div class="gcard"><div class="ghead"><div><h3>${esc(g.name)}</h3><div class="sub">Группа удалена или недоступна</div></div></div>${foot}</div>`;
   if(!data)return `<div class="gcard"><a class="ghead" href="?g=${esc(g.id)}"><div><h3>${esc(g.name)}</h3><div class="sub">${esc(g.members||'')}</div></div><div class="sub">загрузка…</div></a>${foot}</div>`;
   return withS(data,()=>`<div class="gcard"><a class="ghead" href="?g=${esc(g.id)}"><div><h3>${esc(S.meta.name||g.name)}</h3><div class="sub">${plural(memberList().length,['участник','участника','участников'])}: ${memberList().map(m=>esc(m.name)).join(', ')}</div></div></a>${foot}</div>`);
  }).join('');
 }
 async function deleteGroup(id){
+ const gm=id===gid?S.meta:(groupData[id]&&groupData[id].meta);if(gm&&!isOwner(gm))return deny('Удалить группу может только её владелец');
  const name=(groupData[id]&&groupData[id].meta.name)||(id===gid&&S.meta.name)||lsGet('nb-recent',[]).find(g=>g.id===id)?.name||'Группа';
  const t=prompt(`Группа «${name}» и все её чеки удалятся у ВСЕХ участников без возможности восстановления.\n\nЧтобы подтвердить, введите название группы:`);
  if(t===null)return;if(t.trim().toLowerCase()!==name.trim().toLowerCase())return toast('Название не совпало — группа не удалена');
@@ -448,7 +449,7 @@ async function createGroup(){
  if(names.length<2)return toast('Добавьте хотя бы двух участников');
  if(new Set(names.map(n=>n.toLowerCase())).size!==names.length)return toast('Имена участников должны быть разными');
  $('createBtn').disabled=true;
- try{const id=rid(12),data={meta:{name,created:Date.now()},members:{}};names.forEach((n,i)=>data.members[rid(8)]={name:n,order:i});
+ try{const id=rid(12),data={meta:{name,created:Date.now(),...(USER?{ownerUid:USER.uid}:{})},members:{}};names.forEach((n,i)=>data.members[rid(8)]={name:n,order:i});
   const st=await makeStore(id);await st.init(data);location.href=location.pathname+'?g='+id}
  catch(e){$('createBtn').disabled=false;toast('Не удалось создать группу: '+e.message)}
 }
@@ -463,14 +464,26 @@ function memberUsed(id){return Object.values(S.expenses).some(e=>e.payer===id||a
 function rawNames(ids){return arr(ids).map(mname).join(', ')}
 function nextOrder(){return Math.max(0,...memberList().map(m=>m.order||0))+1}
 function addMember(){if(!who())return;const n=$('newMemberName').value.trim();if(!n)return;if(memberList().some(m=>m.name.toLowerCase()===n.toLowerCase()))return toast('Такой участник уже есть');act('member_add',n,{['members/'+rid(8)]:{name:n,order:nextOrder()}});$('newMemberName').value='';toast(n+' добавлен(а)')}
-function renameMember(id){if(!who())return;const inp=document.querySelector(`[data-mid="${id}"]`),n=inp.value.trim(),old=mname(id);if(!n)return toast('Имя не может быть пустым');if(n===old)return;if(memberList().some(m=>m.id!==id&&m.name.toLowerCase()===n.toLowerCase()))return toast('Такое имя уже есть');act('member_rename',`${old} → ${n}`,{['members/'+id+'/name']:n});toast('Имя сохранено')}
-function removeMember(id){if(!who())return;if(memberUsed(id))return toast('Нельзя удалить: участник есть в расходах или счетах');if(memberList().length<=2)return toast('В группе должно остаться хотя бы двое');if(confirm('Удалить участника «'+mname(id)+'»?')){if(id===me())lsSet('nb-me-'+gid,null);act('member_del',mname(id),{['members/'+id]:null})}}
+function renameMember(id){if(!who())return;if(!canMember(id))return deny('Имя может изменить только сам участник');const inp=document.querySelector(`[data-mid="${id}"]`),n=inp.value.trim(),old=mname(id);if(!n)return toast('Имя не может быть пустым');if(n===old)return;if(memberList().some(m=>m.id!==id&&m.name.toLowerCase()===n.toLowerCase()))return toast('Такое имя уже есть');act('member_rename',`${old} → ${n}`,{['members/'+id+'/name']:n});toast('Имя сохранено')}
+function removeMember(id){if(!who())return;if(!canMember(id))return deny('Нельзя удалить участника, у которого есть аккаунт');if(memberUsed(id))return toast('Нельзя удалить: участник есть в расходах или счетах');if(memberList().length<=2)return toast('В группе должно остаться хотя бы двое');if(confirm('Удалить участника «'+mname(id)+'»?')){if(id===me())lsSet('nb-me-'+gid,null);act('member_del',mname(id),{['members/'+id]:null})}}
 function takenByOther(id){const u=S.members[id]&&S.members[id].uid;return !!(USER&&u&&u!==USER.uid)}
 async function setMe(id){
  if(USER){if(id&&takenByOther(id)){renderSelects(true);return toast('«'+mname(id)+'» уже привязан(а) к другому аккаунту')}
+  {const c=me();if(c&&c!==id&&authored(c)){renderSelects(true);return toast('Вы уже вносили записи как «'+mname(c)+'» — сменить имя нельзя')}}
   const cur=me(),up={};if(cur&&cur!==id)up['members/'+cur+'/uid']=null;if(id&&cur!==id)up['members/'+id+'/uid']=USER.uid;if(Object.keys(up).length)await putMany(up)}
  lsSet('nb-me-'+gid,id||null);lsSet('nb-visit-'+gid,0);renderSelects(true);renderMeBtn();if(id)noteVisit()}
 function me(){if(USER){const f=Object.entries(S.members).find(([,m])=>m.uid===USER.uid);return f?f[0]:null}const id=lsGet('nb-me-'+gid,null);return S.members[id]?id:null}
+
+/* ---------- права: чужие записи не трогаем ---------- */
+// Менять запись может тот, кто её внёс. Если автор ещё не вошёл в аккаунт (старые записи) — может любой.
+function canEdit(rec){if(!USER||!rec)return true;const a=rec.by&&S.members[rec.by];if(!a||!a.uid)return true;return a.uid===USER.uid}
+function deny(t){toast(t||'Это может изменить только тот, кто внёс запись');return false}
+function canTransfer(from,to){if(!USER)return true;const m=me();return m===from||m===to||[from,to].some(x=>!(S.members[x]&&S.members[x].uid))}
+function canMember(id){const u=S.members[id]&&S.members[id].uid;return !USER||!u||u===USER.uid}
+function isOwner(meta){if(!USER)return true;const o=(meta||S.meta).ownerUid;return !o||o===USER.uid}
+function authored(id){const f=o=>Object.values(o||{}).some(x=>x&&x.by===id);return f(S.expenses)||f(S.bills)||f(S.items)}
+function ownerName(){const o=S.meta.ownerUid;if(!o)return '';const m=memberList().find(x=>x.uid===o);return m?m.name:'другой участник'}
+function claimOwner(){if(!USER||S.meta.ownerUid)return;if(!me())return openWho();if(!confirm('Стать владельцем группы? Только владелец сможет переименовать группу, удалить все расходы или удалить группу.'))return;act('owner_set',mname(me()),{'meta/ownerUid':USER.uid});toast('Теперь вы владелец группы')}
 
 /* ---------- кто я и журнал ---------- */
 function who(){const m=me();if(!m)openWho();return m}
@@ -487,7 +500,7 @@ function joinAs(){const n=$('whoNew').value.trim();if(!n)return toast('Введ�
 function renderMeBtn(){const m=me();$('meBtn').textContent=m?'Я: '+mname(m):'Кто я?'}
 function fdt(ts){return new Date(ts).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
 function byLine(o){return o&&o.by?`<span class="by">внёс(ла) ${esc(mname(o.by))}${o.at?', '+fdt(o.at):''}</span>`:''}
-const VERB={photo_add:'добавил(а) фото чека',photo_del:'удалил(а) фото чека',receipt_import:'загрузил(а) позиции из чека',dish_assign:'отметил(а), кто ел',visit:'зашёл(ла) в группу',member_join:'присоединился(ась) к группе',exp_add:'добавил(а) расход',exp_del:'удалил(а) расход',transfer:'отметил(а) перевод долга',transfer_del:'удалил(а) перевод долга',bill_add:'создал(а) ресторанный счёт',bill_edit:'изменил(а) счёт',bill_del:'удалил(а) счёт',dish_add:'добавил(а) блюдо',service_add:'добавил(а) сервисный сбор',discount_add:'добавил(а) скидку',item_del:'удалил(а) позицию',member_add:'добавил(а) участника',member_rename:'переименовал(а) участника',member_del:'удалил(а) участника',group_rename:'переименовал(а) группу',import:'импортировал(а) данные',clear:'удалил(а) все расходы и счета'};
+const VERB={photo_add:'добавил(а) фото чека',photo_del:'удалил(а) фото чека',receipt_import:'загрузил(а) позиции из чека',dish_assign:'отметил(а), кто ел',visit:'зашёл(ла) в группу',member_join:'присоединился(ась) к группе',exp_add:'добавил(а) расход',exp_del:'удалил(а) расход',transfer:'отметил(а) перевод долга',transfer_del:'удалил(а) перевод долга',bill_add:'создал(а) ресторанный счёт',bill_edit:'изменил(а) счёт',bill_del:'удалил(а) счёт',dish_add:'добавил(а) блюдо',service_add:'добавил(а) сервисный сбор',discount_add:'добавил(а) скидку',item_del:'удалил(а) позицию',member_add:'добавил(а) участника',member_rename:'переименовал(а) участника',member_del:'удалил(а) участника',group_rename:'переименовал(а) группу',import:'импортировал(а) данные',clear:'удалил(а) все расходы и счета',owner_set:'стал(а) владельцем группы'};
 let logSig='';
 function renderJournal(){
  const online=new Set(Object.values(S.presence).map(p=>p&&p.m).filter(Boolean)),ms=memberList();
@@ -547,7 +560,7 @@ function plan(c){
  items.forEach(x=>{x.left=Math.max(0,Math.round((x.v-x.paid)*100)/100);x.done=x.left<.5});
  return items;
 }
-function undoPaid(from,to){if(!who())return;const ids=Object.entries(S.expenses).filter(([,e])=>e.transfer&&e.payer===from&&arr(e.owners)[0]===to);if(!ids.length)return;
+function undoPaid(from,to){if(!who())return;if(!canTransfer(from,to))return deny('Отменить перевод могут только '+mname(from)+' или '+mname(to));const ids=Object.entries(S.expenses).filter(([,e])=>e.transfer&&e.payer===from&&arr(e.owners)[0]===to);if(!ids.length)return;
  const sum=ids.reduce((a,[,e])=>a+e.amount*e.rate,0);if(!confirm(`Отменить отметку: ${mname(from)} → ${mname(to)} на ${fmt(sum)}?`))return;
  const up={};ids.forEach(([id])=>up['expenses/'+id]=null);act('transfer_del',`${mname(from)} → ${mname(to)}: ${fmt(sum)}`,up)}
 
@@ -562,7 +575,8 @@ function addRegular(){
  act('exp_add',`«${name}» — ${fmtc(amount,cur)}${cur!=='KZT'?' ('+fmt(amount*rate)+')':''}, оплатил(а) ${mname(payer)}`,{['expenses/'+rid(12)]:{name,category:$('expCategory').value,amount,currency:cur,rate,payer,owners,date:$('expDate').value||today(),created:Date.now(),...stamp()}});
  $('expName').value='';$('expAmount').value='';toast('Расход добавлен');
 }
-function removeExpense(id){if(!who())return;const e=S.expenses[id];if(!e||!confirm('Удалить эту операцию?'))return;
+function canExp(e){return canEdit(e)||(e.transfer&&canTransfer(e.payer,arr(e.owners)[0]))}
+function removeExpense(id){if(!who())return;const e=S.expenses[id];if(!e)return;if(!canExp(e))return deny('Удалить расход может только тот, кто его внёс');if(!confirm('Удалить эту операцию?'))return;
  act(e.transfer?'transfer_del':'exp_del',e.transfer?`${mname(e.payer)} → ${rawNames(e.owners)}: ${fmt(e.amount*e.rate)}`:`«${e.name}» — ${fmt(e.amount*e.rate)}`,{['expenses/'+id]:null})}
 function toggleNewBill(on){$('newBillForm').classList.toggle('hidden',!on);if(on){$('nbDate').value=today();$('nbName').focus()}}
 function createBill(){
@@ -573,15 +587,15 @@ function createBill(){
 }
 function setActiveBill(id){activeBill=id;lsSet('nb-bill-'+gid,id);toggleEditBill(false);renderBills()}
 function curBill(){return activeBill&&S.bills[activeBill]?activeBill:null}
-function toggleEditBill(on){const f=$('editBillForm');if(on===undefined)on=f.classList.contains('hidden');f.classList.toggle('hidden',!on);if(on){const b=S.bills[curBill()];if(!b)return;$('ebName').value=b.name;$('ebDate').value=b.date;$('ebPayer').value=b.payer;$('ebCurrency').value=b.currency;$('ebRate').value=b.rate}}
+function toggleEditBill(on){if(on!==false&&curBill()&&!canEdit(S.bills[curBill()]))return deny('Изменить счёт может только тот, кто его создал');const f=$('editBillForm');if(on===undefined)on=f.classList.contains('hidden');f.classList.toggle('hidden',!on);if(on){const b=S.bills[curBill()];if(!b)return;$('ebName').value=b.name;$('ebDate').value=b.date;$('ebPayer').value=b.payer;$('ebCurrency').value=b.currency;$('ebRate').value=b.rate}}
 function saveBill(){
- if(!who())return;const id=curBill();if(!id)return;const rate=readNum('ebRate');if(rate<=0)return toast('Укажите курс');
+ if(!who())return;const id=curBill();if(!id)return;if(!canEdit(S.bills[id]))return deny('Изменить счёт может только тот, кто его создал');const rate=readNum('ebRate');if(rate<=0)return toast('Укажите курс');
  const o=S.bills[id],n={...o,name:$('ebName').value.trim()||'Ресторан',date:$('ebDate').value||today(),payer:$('ebPayer').value,currency:$('ebCurrency').value,rate},ch=[];
  if(n.name!==o.name)ch.push(`название «${o.name}» → «${n.name}»`);if(n.date!==o.date)ch.push(`дата ${fdate(o.date)} → ${fdate(n.date)}`);if(n.payer!==o.payer)ch.push(`оплатил(а) ${mname(o.payer)} → ${mname(n.payer)}`);
  if(n.currency!==o.currency||n.rate!==o.rate)ch.push(`валюта ${o.currency} по ${o.rate} → ${n.currency} по ${n.rate}`);
  toggleEditBill(false);if(!ch.length)return;
  act('bill_edit',`«${n.name}»: ${ch.join('; ')}`,{['bills/'+id]:{...n,editedBy:me(),editedAt:Date.now()}});toast('Счёт обновлён')}
-function deleteBill(){if(!who())return;const id=curBill();if(!id||!confirm('Удалить счёт «'+S.bills[id].name+'» со всеми позициями?'))return;const b=S.bills[id],c=billCalc(id),up={['bills/'+id]:null};itemsOf(id).forEach(i=>up['items/'+i.id]=null);activeBill=null;Promise.resolve(store.setPhoto(id,null,null)).catch(()=>{});
+function deleteBill(){if(!who())return;const id=curBill();if(id&&!canEdit(S.bills[id]))return deny('Удалить счёт может только тот, кто его создал');if(!id||!confirm('Удалить счёт «'+S.bills[id].name+'» со всеми позициями?'))return;const b=S.bills[id],c=billCalc(id),up={['bills/'+id]:null};itemsOf(id).forEach(i=>up['items/'+i.id]=null);activeBill=null;Promise.resolve(store.setPhoto(id,null,null)).catch(()=>{});
  act('bill_del',`«${b.name}» от ${fdate(b.date)} — ${fmtc(c.total,b.currency)}, позиций: ${c.items.filter(i=>i.kind==='dish').length}`,up)}
 function needBill(){const id=curBill();if(!id)toast('Сначала создайте или выберите счёт');return id}
 function addDish(){
@@ -594,10 +608,11 @@ function addService(){if(!who())return;const id=needBill();if(!id)return;const b
  act('service_add',`${fmtc(amount,b.currency)} в счёт «${b.name}» (${mode==='proportional'?'пропорционально':'поровну'})`,{['items/'+rid(12)]:{billId:id,kind:'service',name:mode==='proportional'?'Сервис / чаевые (пропорционально)':'Сервис / чаевые (поровну)',amount,mode,owners,created:Date.now(),...stamp()}});$('serviceAmount').value=''}
 function addDiscount(){if(!who())return;const id=needBill();if(!id)return;const b=S.bills[id],amount=readNum('discountAmount');if(amount<=0)return toast('Введите сумму скидки');if(!itemsOf(id).some(i=>i.kind==='dish'))return toast('Сначала добавьте блюда в счёт');const mode=$('discountMode').value;
  act('discount_add',`${fmtc(amount,b.currency)} в счёт «${b.name}»`,{['items/'+rid(12)]:{billId:id,kind:'discount',name:mode==='proportional'?'Скидка (пропорционально)':'Скидка (поровну)',amount,mode,created:Date.now(),...stamp()}});$('discountAmount').value=''}
-function removeItem(id){if(!who())return;const i=S.items[id];if(!i)return;const b=S.bills[i.billId];act('item_del',`«${i.name}» из счёта «${b?b.name:'—'}»`,{['items/'+id]:null})}
-function markPaid(from,to,v){if(!who())return;if(!confirm(`${mname(from)} перевёл(а) ${fmt(v)} → ${mname(to)}?`))return;
+function canItem(i){return canEdit(i)||canEdit(S.bills[i.billId])}
+function removeItem(id){if(!who())return;const i=S.items[id];if(!i)return;if(!canItem(i))return deny('Удалить позицию может тот, кто её внёс, или автор счёта');const b=S.bills[i.billId];act('item_del',`«${i.name}» из счёта «${b?b.name:'—'}»`,{['items/'+id]:null})}
+function markPaid(from,to,v){if(!who())return;if(!canTransfer(from,to))return deny('Отметить перевод могут только '+mname(from)+' или '+mname(to));if(!confirm(`${mname(from)} перевёл(а) ${fmt(v)} → ${mname(to)}?`))return;
  act('transfer',`${mname(from)} → ${mname(to)}: ${fmt(v)}`,{['expenses/'+rid(12)]:{name:'Перевод долга',category:'Перевод',transfer:true,amount:Math.round(v*100)/100,currency:'KZT',rate:1,payer:from,owners:[to],date:today(),created:Date.now(),...stamp()}});toast('Перевод записан')}
-function saveGroupName(){if(!who())return;const n=$('groupNameInput').value.trim();if(n&&n!==S.meta.name){act('group_rename',`«${S.meta.name||''}» → «${n}»`,{'meta/name':n});toast('Название сохранено')}}
+function saveGroupName(){if(!who())return;if(!isOwner())return deny('Переименовать группу может только её владелец');const n=$('groupNameInput').value.trim();if(n&&n!==S.meta.name){act('group_rename',`«${S.meta.name||''}» → «${n}»`,{'meta/name':n});toast('Название сохранено')}}
 function updateDishPreview(){const b=S.bills[curBill()];$('dishPreview').textContent='Итого по позиции: '+fmtc(readNum('dishPrice')*readNum('dishQty'),b?.currency||'KZT')}
 
 /* ---------- отрисовка ---------- */
@@ -629,7 +644,7 @@ function renderPickers(){
 function renderSelects(force){
  const ms=memberList(),opts=ms.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('');
  document.querySelectorAll('.memberSelect').forEach(s=>{const v=s.value;if(s.dataset.sig!==opts||force){s.innerHTML=opts;s.dataset.sig=opts;s.value=S.members[v]&&!force?v:(me()||ms[0]?.id||'')}});
- const ms2=$('meSelect');const o2='<option value="">— не выбрано —</option>'+ms.map(m=>`<option value="${m.id}"${takenByOther(m.id)?' disabled':''}>${esc(m.name)}${takenByOther(m.id)?' 🔒':''}</option>`).join('');if(ms2.dataset.sig!==o2){ms2.innerHTML=o2;ms2.dataset.sig=o2}ms2.value=me()||'';
+ const ms2=$('meSelect');const o2='<option value="">— не выбрано —</option>'+ms.map(m=>`<option value="${m.id}"${takenByOther(m.id)?' disabled':''}>${esc(m.name)}${takenByOther(m.id)?' 🔒':''}</option>`).join('');if(ms2.dataset.sig!==o2){ms2.innerHTML=o2;ms2.dataset.sig=o2}ms2.value=me()||'';ms2.disabled=!!(USER&&me()&&authored(me()));$('meLockNote').classList.toggle('hidden',!ms2.disabled);
 }
 function billsSorted(){return Object.entries(S.bills).map(([id,b])=>({id,...b})).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0))}
 function renderBills(){
@@ -639,13 +654,14 @@ function renderBills(){
  const b=S.bills[id],c=billCalc(id),cur=b.currency,kzt=cur!=='KZT';
  $('billTitle').textContent=b.name;$('billMeta').innerHTML=esc(`${fdate(b.date)} · оплатил(а) ${mname(b.payer)} · ${cur}${kzt?' · курс '+b.rate+' ₸':''}`)+(b.by?`<br><span class="by">счёт создал(а) ${esc(mname(b.by))}, ${fdt(b.at)}${b.editedBy?` · изменил(а) ${esc(mname(b.editedBy))}, ${fdt(b.editedAt)}`:''}</span>`:'');
  watchPhotos(id);
+ {const ok=canEdit(b);$('ebBtn').classList.toggle('hidden',!ok);$('dbBtn').classList.toggle('hidden',!ok)}
  const un=$('unassigned');un.classList.toggle('hidden',!c.unassigned);
  if(c.unassigned)un.innerHTML=`<strong>Не распределено: ${plural(c.unCount,['позиция','позиции','позиций'])} на ${fmtc(c.unassigned,cur)}.</strong> Нажмите на имена под каждой позицией — кто её ел. Пока никто не отмечен, сумма временно делится поровну.`;
  $('distBtn').textContent=distMode?'Готово':'Распределить, кто что ел';$('distBtn').className=distMode?'primary small':'ghost small';
  const ms=memberList(),mine=me();
  $('billItems').innerHTML=c.items.length?c.items.map(i=>{const dish=i.kind==='dish',v=dish?i.qty*i.price:i.kind==='discount'?-i.amount:i.amount,own=arr(i.owners),unas=dish&&!own.length,chips=dish&&(distMode||unas||openItems.has(i.id));
   const who=i.kind==='discount'?'Все, кто заказывал':unas?'<span class="warn">⚠ Никто не отмечен</span>':names(own);
-  return `<div class="item${unas?' un':''}"><div class="itemtop"><div><strong>${dish?'':i.kind==='discount'?'🏷 ':'💁 '}${esc(i.name)}${dish&&i.qty!==1?' × '+i.qty:''}</strong><div class="sub">${who}${dish&&i.qty!==1?' · '+fmtc(i.price,cur)+' за шт.':''}${i.by?' · '+byLine(i):''}${dish&&!chips?` · <button class="linkbtn" onclick="openItems.add('${i.id}');renderBills()">кто ел?</button>`:''}</div></div><div class="row" style="flex-wrap:nowrap"><span class="amount ${v<0?'plus':''}">${fmtc(v,cur)}</span><button class="danger small" onclick="removeItem('${i.id}')" title="Удалить">✕</button></div></div>${chips?`<div class="chips">${ms.map(m=>{const on=own.includes(m.id);return `<button class="chip${on?' on':''}${m.id===mine?' mine':''}" onclick="toggleOwner('${i.id}','${m.id}')">${on?'✓ ':''}${esc(m.name)}</button>`}).join('')}</div>`:''}</div>`}).join(''):'<div class="empty">В этом счёте пока нет позиций. Добавьте первое блюдо ниже.</div>';
+  return `<div class="item${unas?' un':''}"><div class="itemtop"><div><strong>${dish?'':i.kind==='discount'?'🏷 ':'💁 '}${esc(i.name)}${dish&&i.qty!==1?' × '+i.qty:''}</strong><div class="sub">${who}${dish&&i.qty!==1?' · '+fmtc(i.price,cur)+' за шт.':''}${i.by?' · '+byLine(i):''}${dish&&!chips?` · <button class="linkbtn" onclick="openItems.add('${i.id}');renderBills()">кто ел?</button>`:''}</div></div><div class="row" style="flex-wrap:nowrap"><span class="amount ${v<0?'plus':''}">${fmtc(v,cur)}</span>${canItem(i)?`<button class="danger small" onclick="removeItem('${i.id}')" title="Удалить">✕</button>`:''}</div></div>${chips?`<div class="chips">${ms.map(m=>{const on=own.includes(m.id);return `<button class="chip${on?' on':''}${m.id===mine?' mine':''}"${m.id===mine||canItem(i)?'':' disabled'} onclick="toggleOwner('${i.id}','${m.id}')">${on?'✓ ':''}${esc(m.name)}</button>`}).join('')}</div>`:''}</div>`}).join(''):'<div class="empty">В этом счёте пока нет позиций. Добавьте первое блюдо ниже.</div>';
  $('billTotals').innerHTML=`<span>Блюда и напитки</span><span class="n">${fmtc(c.sub,cur)}</span>`+(c.service?`<span>Сервис / чаевые</span><span class="n">${fmtc(c.service,cur)}</span>`:'')+(c.discount?`<span>Скидка</span><span class="n plus">−${fmtc(c.discount,cur)}</span>`:'')+`<span class="grand">Итого по счёту</span><span class="grand n">${fmtc(c.total,cur)}${kzt?' · '+fmt(c.total*b.rate):''}</span>`;
  const rows=memberList().filter(m=>c.share[m.id]);
  $('billShares').innerHTML=rows.length?`<table><thead><tr><th>Участник</th><th class="n">Доля</th>${kzt?'<th class="n">В тенге</th>':''}</tr></thead><tbody>${rows.map(m=>`<tr><td>${esc(m.name)}${m.id===b.payer?' <span class="pill">оплатил(а)</span>':''}</td><td class="n">${fmtc(c.share[m.id],cur)}</td>${kzt?`<td class="n">${fmt(c.share[m.id]*b.rate)}</td>`:''}</tr>`).join('')}</tbody></table>`:'<div class="sub">Появится, когда добавите блюда.</div>';
@@ -662,13 +678,13 @@ function renderHistory(){
    <table><thead><tr><th>Позиция</th><th>Кто</th><th>Внёс(ла)</th><th class="n">Сумма</th></tr></thead><tbody>${c.items.map(i=>`<tr><td>${esc(i.name)}${i.kind==='dish'&&i.qty!==1?' × '+i.qty:''}</td><td>${i.kind==='discount'?'все':names(i.owners)}</td><td>${i.by?esc(mname(i.by)):'—'}</td><td class="n">${fmtc(i.kind==='dish'?i.qty*i.price:i.kind==='discount'?-i.amount:i.amount,cur)}</td></tr>`).join('')}</tbody></table>
    <h3>Доли</h3><div class="sub">${memberList().filter(m=>c.share[m.id]).map(m=>`${esc(m.name)}: ${fmt(c.share[m.id]*b.rate)}`).join(' · ')||'—'}</div>
    <div class="actions"><button class="small" onclick="setActiveBill('${b.id}');showTab('restaurant')">Открыть счёт</button></div></div></details>`}
-  const e=x.e;return `<div class="item"><div class="itemtop"><div><strong>${e.transfer?'↔ ':''}${esc(e.name)}</strong><div class="sub">${fdate(e.date)} · ${esc(e.category)}</div></div><div class="amount">${fmt(e.amount*e.rate)}${e.currency!=='KZT'?`<div class="sub">${fmtc(e.amount,e.currency)}</div>`:''}</div></div><div class="sub">${e.transfer?`${esc(mname(e.payer))} → ${names(e.owners)}`:`Оплатил(а): ${esc(mname(e.payer))} · Доля: ${names(e.owners)}`}</div>${e.by?`<div class="sub">${byLine(e)}</div>`:''}<div class="actions"><button class="danger small" onclick="removeExpense('${x.id}')">Удалить</button></div></div>`}).join(''):'<div class="empty">Расходов пока нет.</div>';
+  const e=x.e;return `<div class="item"><div class="itemtop"><div><strong>${e.transfer?'↔ ':''}${esc(e.name)}</strong><div class="sub">${fdate(e.date)} · ${esc(e.category)}</div></div><div class="amount">${fmt(e.amount*e.rate)}${e.currency!=='KZT'?`<div class="sub">${fmtc(e.amount,e.currency)}</div>`:''}</div></div><div class="sub">${e.transfer?`${esc(mname(e.payer))} → ${names(e.owners)}`:`Оплатил(а): ${esc(mname(e.payer))} · Доля: ${names(e.owners)}`}</div>${e.by?`<div class="sub">${byLine(e)}</div>`:''}${canExp(e)?`<div class="actions"><button class="danger small" onclick="removeExpense('${x.id}')">Удалить</button></div>`:''}</div>`}).join(''):'<div class="empty">Расходов пока нет.</div>';
 }
 function renderSettle(c,tr){
  $('balances').innerHTML=memberList().map(m=>{const v=c.bal[m.id]||0;return `<div class="item itemtop"><strong>${esc(m.name)}</strong><strong class="${v>.5?'plus':v<-.5?'minus':''}">${v>.5?'+':''}${fmt(Math.abs(v)<.5?0:v)}</strong></div>`}).join('');
  const open=tr.filter(x=>!x.done),done=tr.filter(x=>x.done);
- $('transfers').innerHTML=(open.length?open.map(x=>`<div class="item"><div class="itemtop"><div><strong>${esc(mname(x.from))} → ${esc(mname(x.to))}</strong>${x.paid>.5?`<div class="sub">из ${fmt(x.v)} уже переведено ${fmt(x.paid)}</div>`:''}${x.extra?'<div class="sub">поправка: кто-то переводил не по плану</div>':''}</div><div class="row" style="flex-wrap:nowrap"><strong>${fmt(x.left)}</strong><button class="small" onclick="markPaid('${x.from}','${x.to}',${x.left})">Перевёл</button></div></div></div>`).join(''):'<div class="empty">Все расчёты закрыты.</div>')
-  +(done.length?`<h3>Уже переведено</h3>`+done.map(x=>`<div class="item" style="opacity:.7"><div class="itemtop"><div><strong>✓ ${esc(mname(x.from))} → ${esc(mname(x.to))}</strong></div><div class="row" style="flex-wrap:nowrap"><span class="amount">${fmt(x.v)}</span><button class="ghost small" onclick="undoPaid('${x.from}','${x.to}')">Отменить</button></div></div></div>`).join(''):'');
+ $('transfers').innerHTML=(open.length?open.map(x=>`<div class="item"><div class="itemtop"><div><strong>${esc(mname(x.from))} → ${esc(mname(x.to))}</strong>${x.paid>.5?`<div class="sub">из ${fmt(x.v)} уже переведено ${fmt(x.paid)}</div>`:''}${x.extra?'<div class="sub">поправка: кто-то переводил не по плану</div>':''}</div><div class="row" style="flex-wrap:nowrap"><strong>${fmt(x.left)}</strong>${canTransfer(x.from,x.to)?`<button class="small" onclick="markPaid('${x.from}','${x.to}',${x.left})">Перевёл</button>`:''}</div></div></div>`).join(''):'<div class="empty">Все расчёты закрыты.</div>')
+  +(done.length?`<h3>Уже переведено</h3>`+done.map(x=>`<div class="item" style="opacity:.7"><div class="itemtop"><div><strong>✓ ${esc(mname(x.from))} → ${esc(mname(x.to))}</strong></div><div class="row" style="flex-wrap:nowrap"><span class="amount">${fmt(x.v)}</span>${canTransfer(x.from,x.to)?`<button class="ghost small" onclick="undoPaid('${x.from}','${x.to}')">Отменить</button>`:''}</div></div></div>`).join(''):'');
 }
 function renderReports(c){
  const n=memberList().length||1;$('reportTotal').textContent=fmt(c.total);$('reportOps').textContent=c.ops;$('reportAverage').textContent=fmt(c.total/n);
@@ -682,9 +698,11 @@ function renderSettings(){
  const gi=$('groupNameInput');if(document.activeElement!==gi)gi.value=S.meta.name||'';
  $('syncNotice').className='notice'+(store.kind==='cloud'?' ok':'');
  $('syncNotice').textContent=store.kind==='cloud'?'Синхронизация включена: данные хранятся в облаке и обновляются у всех участников в реальном времени. Изменения, сделанные без интернета, отправятся автоматически при подключении. '+(AUTH?'Открыть группу могут только пользователи, вошедшие в аккаунт. ':'')+'Делитесь ссылкой только с теми, кому доверяете: по ней можно редактировать расходы.':'Синхронизация пока не настроена: данные хранятся только в этом браузере.';
- const ms=memberList(),sig=ms.map(m=>m.id+':'+m.name+':'+memberUsed(m.id)).join('|'),box=$('memberList');
+ $('ownerLine').innerHTML=!USER?'':S.meta.ownerUid?`Владелец группы: <b>${esc(ownerName())}</b>`:'У группы пока нет владельца. <button class="linkbtn" onclick="claimOwner()">Стать владельцем</button>';
+ document.querySelectorAll('.ownerOnly').forEach(b=>{b.disabled=!isOwner();b.title=isOwner()?'':'Доступно только владельцу группы'});
+ const ms=memberList(),sig=ms.map(m=>m.id+':'+m.name+':'+memberUsed(m.id)+':'+canMember(m.id)).join('|'),box=$('memberList');
  if(sig===memSig||box.contains(document.activeElement))return;memSig=sig;
- box.innerHTML=ms.map(m=>`<div class="mrow"><input data-mid="${m.id}" value="${esc(m.name)}" onkeydown="if(event.key==='Enter')renameMember('${m.id}')"><button class="small" onclick="renameMember('${m.id}')">Сохранить</button><button class="danger small" onclick="removeMember('${m.id}')" ${memberUsed(m.id)?'disabled title="Участвует в расходах"':''}>Удалить</button></div>`).join('');
+ box.innerHTML=ms.map(m=>{const ok=canMember(m.id),lock=ok?'':' disabled title="У участника свой аккаунт — имя меняет только он сам"';return `<div class="mrow"><input data-mid="${m.id}" value="${esc(m.name)}"${lock} onkeydown="if(event.key==='Enter')renameMember('${m.id}')"><button class="small"${lock} onclick="renameMember('${m.id}')">Сохранить</button><button class="danger small" onclick="removeMember('${m.id}')" ${memberUsed(m.id)?'disabled title="Участвует в расходах"':lock}>Удалить</button></div>`}).join('');
 }
 
 /* ---------- данные ---------- */
@@ -718,14 +736,14 @@ function convertImport(obj){
  return up;
 }
 function importJSON(ev){if(!who())return;const f=ev.target.files[0];ev.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>{try{const up=convertImport(JSON.parse(r.result)),n=Object.keys(up).filter(k=>!k.startsWith('members/')).length;if(!n&&!Object.keys(up).length)return toast('В файле нет расходов');if(confirm(`Добавить в группу ${n} записей из файла?`)){act('import',`${n} записей из файла «${f.name}»`,up);toast('Данные импортированы')}}catch(e){toast('Не удалось прочитать файл резервной копии')}};r.readAsText(f)}
-function clearAll(){if(!who())return;if(confirm('Удалить ВСЕ расходы и ресторанные счета у всех участников? Это нельзя отменить.'))act('clear','',{expenses:null,bills:null,items:null})}
+function clearAll(){if(!who())return;if(!isOwner())return deny('Удалить все расходы может только владелец группы');if(confirm('Удалить ВСЕ расходы и ресторанные счета у всех участников? Это нельзя отменить.'))act('clear','',{expenses:null,bills:null,items:null})}
 /* ---------- фото чека и распределение ---------- */
 let distMode=false,photoBill=null,photoUnsub=null,photos={},lastAssign=null;
 const openItems=new Set();
 function watchPhotos(bid){if(bid===photoBill)return;try{photoUnsub&&photoUnsub()}catch(e){}photos={};photoBill=bid;openItems.clear();renderPhotos();photoUnsub=bid?store.photos(bid,v=>{photos=v||{};renderPhotos()}):null}
 function renderPhotos(){
  const list=Object.entries(photos).filter(([,p])=>p&&typeof p.data==='string'&&p.data.startsWith('data:image/')).sort((a,b)=>(a[1].at||0)-(b[1].at||0));
- $('photoGrid').innerHTML=list.length?list.map(([pid,p])=>`<div class="ph"><img src="${esc(p.data)}" alt="Фото чека" onclick="openLightbox('${pid}')"><div class="sub">${p.by?esc(mname(p.by))+', ':''}${p.at?fdt(p.at):''}</div><div class="pa"><button class="ghost small" onclick="openLightbox('${pid}')">Открыть</button><button class="danger small" onclick="deletePhoto('${pid}')" title="Удалить фото">✕</button></div></div>`).join(''):'<div class="sub">Фото пока нет. Сфотографируйте чек — его увидят все.</div>';
+ $('photoGrid').innerHTML=list.length?list.map(([pid,p])=>`<div class="ph"><img src="${esc(p.data)}" alt="Фото чека" onclick="openLightbox('${pid}')"><div class="sub">${p.by?esc(mname(p.by))+', ':''}${p.at?fdt(p.at):''}</div><div class="pa"><button class="ghost small" onclick="openLightbox('${pid}')">Открыть</button>${canPhoto(p)?`<button class="danger small" onclick="deletePhoto('${pid}')" title="Удалить фото">✕</button>`:''}</div></div>`).join(''):'<div class="sub">Фото пока нет. Сфотографируйте чек — его увидят все.</div>';
 }
 function openLightbox(pid){const p=photos[pid];if(!p)return;$('lbImg').src=p.data;$('lightbox').classList.remove('hidden')}
 async function compressImage(file){
@@ -746,11 +764,12 @@ async function uploadPhotos(files){
  }
  $('photoStatus').textContent='';toast(files.length>1?'Фото загружены':'Фото загружено — его видят все');
 }
-async function deletePhoto(pid){if(!who())return;const bid=photoBill,b=S.bills[bid];if(!bid||!confirm('Удалить это фото чека у всех?'))return;
+function canPhoto(p){return canEdit(p)||canEdit(S.bills[photoBill])}
+async function deletePhoto(pid){if(!who())return;const bid=photoBill,b=S.bills[bid];if(bid&&!canPhoto(photos[pid]))return deny('Удалить фото может тот, кто его загрузил, или автор счёта');if(!bid||!confirm('Удалить это фото чека у всех?'))return;
  try{await store.setPhoto(bid,pid,null);act('photo_del',`из счёта «${b?b.name:''}»`,{['bills/'+bid+'/photos/'+pid]:null})}catch(e){toast('Не удалось удалить: '+e.message)}}
 
 function toggleOwner(id,mid){
- if(!who())return;const i=S.items[id];if(!i)return;const own=arr(i.owners),n=own.includes(mid)?own.filter(x=>x!==mid):[...own,mid];
+ if(!who())return;const i=S.items[id];if(!i)return;if(mid!==me()&&!canItem(i))return deny('Отмечать других может автор позиции или счёта. Себя — каждый сам');const own=arr(i.owners),n=own.includes(mid)?own.filter(x=>x!==mid):[...own,mid];
  // несколько нажатий подряд по одной позиции — одна строка в журнале
  const reuse=lastAssign&&lastAssign.item===id&&Date.now()-lastAssign.at<120e3,lid=reuse?lastAssign.log:rid(12);lastAssign={item:id,log:lid,at:Date.now()};
  putMany({['items/'+id+'/owners']:n.length?n:null,['log/'+lid]:{by:me(),at:Date.now(),a:'dish_assign',t:`«${i.name}»: ${rawNames(n)||'никто'}`}});
