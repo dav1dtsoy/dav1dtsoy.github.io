@@ -365,9 +365,16 @@ async function authSubmit(ev){if(ev)ev.preventDefault();const email=$('authEmail
  catch(e){authMsg(authErr(e))}
  finally{btn.disabled=false}}
 async function resetMyPass(){if(!USER)return;try{const {au,auth}=await loadFirebase();await au.sendPasswordResetEmail(auth,USER.email);toast('Ссылка для смены пароля отправлена на '+USER.email)}catch(e){toast(authErr(e))}}
-async function signOutNow(){if(!confirm('Выйти из аккаунта на этом устройстве?'))return;try{const {au,auth}=await loadFirebase();await au.signOut(auth)}catch(e){toast(authErr(e))}}
+async function signOutNow(){if(!confirm('Выйти из аккаунта на этом устройстве?'))return;try{const {au,auth}=await loadFirebase();if(USER)localStorage.removeItem('nb-active-'+USER.uid);await au.signOut(auth)}catch(e){toast(authErr(e))}}
+// если приложение не открывали 7 дней — вход сбрасывается, нужно снова ввести пароль
+const IDLE_MAX=7*864e5;
+function idleExpired(u){const last=lsGet('nb-active-'+u.uid,0);return last&&Date.now()-last>IDLE_MAX}
+async function expireSession(u){localStorage.removeItem('nb-active-'+u.uid);try{sessionStorage.setItem('nb-expired',u.email||'1')}catch(e){}const {au,auth}=await loadFirebase();await au.signOut(auth)}
+function touchActive(){if(USER&&!document.hidden){if(idleExpired(USER))return expireSession(USER);lsSet('nb-active-'+USER.uid,Date.now())}}
 function myName(){return (USER&&USER.displayName)||pendingName||''}
-function showAuth(){['landing','app'].forEach(i=>$(i).classList.add('hidden'));$('authScreen').classList.remove('hidden');$('authInvite').classList.toggle('hidden',!parseGid(location.search));setAuthMode(parseGid(location.search)&&authMode==='login'&&!lsGet('nb-had-account',false)?'register':authMode)}
+function showAuth(){['landing','app'].forEach(i=>$(i).classList.add('hidden'));$('authScreen').classList.remove('hidden');$('authInvite').classList.toggle('hidden',!parseGid(location.search));setAuthMode(parseGid(location.search)&&authMode==='login'&&!lsGet('nb-had-account',false)?'register':authMode);
+ let ex=null;try{ex=sessionStorage.getItem('nb-expired');sessionStorage.removeItem('nb-expired')}catch(e){}
+ if(ex){setAuthMode('login');if(ex.includes('@'))$('authEmail').value=ex;authMsg('Вы не открывали приложение больше 7 дней — для безопасности войдите снова.')}}
 function renderAccount(){document.querySelectorAll('.acctEmail').forEach(e=>e.textContent=USER?USER.email:'');document.querySelectorAll('.acct').forEach(e=>e.classList.toggle('hidden',!USER))}
 // без apiKey приложение работает как раньше; с ним — сначала вход, потом группы
 async function start(){
@@ -375,8 +382,9 @@ async function start(){
  try{const {au,auth}=await loadFirebase();
   au.onAuthStateChanged(auth,u=>{
    if(!u){if(booted)return location.reload();USER=null;return showAuth()}
-   USER=u;lsSet('nb-had-account',true);$('authScreen').classList.add('hidden');renderAccount();
-   if(!booted){booted=true;boot()}})}
+   if(idleExpired(u))return expireSession(u);
+   USER=u;lsSet('nb-had-account',true);lsSet('nb-active-'+u.uid,Date.now());$('authScreen').classList.add('hidden');renderAccount();
+   if(!booted){booted=true;boot();setInterval(touchActive,5*60e3);document.addEventListener('visibilitychange',touchActive)}})}
  catch(e){showAuth();authMsg('Не удалось подключиться к серверу. Проверьте интернет и обновите страницу.')}
 }
 
