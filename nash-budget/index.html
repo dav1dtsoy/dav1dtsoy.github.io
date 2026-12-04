@@ -78,7 +78,8 @@ button.linkbtn{background:none;padding:0 2px;color:var(--green);text-decoration:
 .gfoot{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px 14px;border-top:1px solid var(--line);background:#fafcfb}
 .authbox{max-width:430px;margin:28px auto}.authbox .field{margin-bottom:12px}.authbox #authMsg{margin-bottom:4px}
 .acctline{font-size:12px;color:#c9ded5;display:flex;align-items:center;gap:8px}
-@media(max-width:650px){.summary{grid-template-columns:1fr 1fr}.summary .card:first-child{grid-column:span 2}.grid,.grid3{grid-template-columns:1fr}header{padding:18px}.big{font-size:21px}table{font-size:12px}.tab{padding:9px 11px;font-size:13px}}
+.rep{overflow-x:auto}.rep .sub{font-size:11px}.rep td.n,.rep th.n{white-space:normal}
+@media(max-width:650px){.rep table{font-size:11.5px}.rep th{font-size:9.5px;letter-spacing:0}.rep th,.rep td{padding:8px 3px}.summary{grid-template-columns:1fr 1fr}.summary .card:first-child{grid-column:span 2}.grid,.grid3{grid-template-columns:1fr}header{padding:18px}.big{font-size:21px}table{font-size:12px}.tab{padding:9px 11px;font-size:13px}}
 </style>
 </head>
 <body>
@@ -539,12 +540,12 @@ function billCalc(bid){
  return {items:its,sub,service,discount,total:sub+service-discount,share,unassigned,unCount:un.length};
 }
 function calc(){
- const bal={},paid={},cons={},cats={};let total=0,ops=0;const add=(o,k,v)=>o[k]=(o[k]||0)+v;
- memberList().forEach(m=>{bal[m.id]=0;paid[m.id]=0;cons[m.id]=0});
+ const bal={},paid={},cons={},cats={},trans={};let total=0,ops=0;const add=(o,k,v)=>o[k]=(o[k]||0)+v;
+ memberList().forEach(m=>{bal[m.id]=0;paid[m.id]=0;cons[m.id]=0;trans[m.id]=0});
  Object.values(S.expenses).forEach(e=>{const v=e.amount*e.rate,sh=split(v,arr(e.owners),e.weights);add(bal,e.payer,v);Object.entries(sh).forEach(([m,x])=>add(bal,m,-x));
-  if(e.transfer)return;ops++;total+=v;add(cats,e.category,v);add(paid,e.payer,v);Object.entries(sh).forEach(([m,x])=>add(cons,m,x))});
+  if(e.transfer){add(trans,e.payer,v);Object.entries(sh).forEach(([m,x])=>add(trans,m,-x));return}ops++;total+=v;add(cats,e.category,v);add(paid,e.payer,v);Object.entries(sh).forEach(([m,x])=>add(cons,m,x))});
  Object.entries(S.bills).forEach(([id,b])=>{const c=billCalc(id),r=b.rate||1,v=c.total*r;ops++;total+=v;add(cats,'Ресторан',v);add(paid,b.payer,v);add(bal,b.payer,v);Object.entries(c.share).forEach(([m,x])=>{add(cons,m,x*r);add(bal,m,-x*r)})});
- return {bal,paid,cons,cats,total,ops};
+ return {bal,paid,cons,cats,trans,total,ops};
 }
 function settle(bal){
  const ids=Object.keys(bal),all_d=ids.filter(n=>bal[n]<-.5).map(n=>({n,v:-bal[n]})).sort((a,b)=>b.v-a.v),all_c=ids.filter(n=>bal[n]>.5).map(n=>({n,v:bal[n]})).sort((a,b)=>b.v-a.v),out=[];
@@ -708,7 +709,10 @@ function renderReports(c){
  const n=memberList().length||1;$('reportTotal').textContent=fmt(c.total);$('reportOps').textContent=c.ops;$('reportAverage').textContent=fmt(c.total/n);
  const max=Math.max(1,...Object.values(c.cats));
  $('categoryReport').innerHTML=Object.entries(c.cats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div style="margin:10px 0"><div class="row between"><strong>${esc(k)}</strong><span>${fmt(v)}</span></div><div class="bar"><span style="width:${Math.max(0,v/max*100)}%"></span></div></div>`).join('')||'<div class="empty">Нет данных</div>';
- $('payerReport').innerHTML=`<table><thead><tr><th>Участник</th><th class="n">Оплатил</th><th class="n">Потратил</th><th class="n">Баланс</th></tr></thead><tbody>${memberList().map(m=>{const b=c.bal[m.id]||0;return `<tr><td>${esc(m.name)}</td><td class="n">${fmt(c.paid[m.id])}</td><td class="n">${fmt(c.cons[m.id])}</td><td class="n ${b>.5?'plus':b<-.5?'minus':''}">${fmt(Math.abs(b)<.5?0:b)}</td></tr>`}).join('')}</tbody></table>`;
+ // в отчёте — целые тенге, чтобы таблица помещалась на экран телефона
+ const r0=v=>Math.round(v||0).toLocaleString('ru-RU'),sg=v=>{v=Math.round(v||0);return (v>0?'+':v<0?'−':'')+Math.abs(v).toLocaleString('ru-RU')};
+ $('payerReport').innerHTML=`<div class="rep"><table><thead><tr><th>Участник</th><th class="n">Оплатил</th><th class="n">Потратил</th><th class="n">Переводы</th><th class="n">Баланс</th></tr></thead><tbody>${memberList().map(m=>{const b=c.bal[m.id]||0,t=c.trans[m.id]||0;return `<tr><td>${esc(m.name)}</td><td class="n">${r0(c.paid[m.id])}</td><td class="n">${r0(c.cons[m.id])}</td><td class="n">${sg(t)}${Math.abs(t)>=.5?`<div class="sub">${t>0?'отдал(а)':'получил(а)'}</div>`:''}</td><td class="n ${b>.5?'plus':b<-.5?'minus':''}">${sg(b)}</td></tr>`}).join('')}</tbody></table></div>
+ <p class="sub" style="margin:8px 0 0">Суммы в тенге, округлены до целых. Оплатил − Потратил + Переводы = Баланс. Переводы: «+» — отдал(а) в счёт долга, «−» — получил(а) возврат.</p>`;
 }
 let memSig='';
 function renderSettings(){
