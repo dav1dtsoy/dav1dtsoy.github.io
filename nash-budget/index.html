@@ -59,7 +59,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:12px}
 .logrow{display:grid;grid-template-columns:48px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
 .logrow .t{color:var(--muted);font-variant-numeric:tabular-nums;font-size:13px}.logrow .d{color:#3c4a44}.logrow.visit{color:var(--muted);font-size:13px}
 .by{color:#506058}
-.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:10px}
+
 .ph{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#f1f5f3}
 .ph img{width:100%;height:170px;object-fit:cover;display:block;cursor:zoom-in;background:#e4ebe7}
 .ph .sub{padding:6px 8px 0}.ph .pa{display:flex;gap:6px;padding:8px}.ph .pa button{flex:1}
@@ -195,13 +195,6 @@ button.linkbtn{background:none;padding:0 2px;color:var(--green);text-decoration:
  <div id="billShares"></div>
 </div>
 
-<div class="panel" id="photoPanel"><div class="row between"><h2 style="margin:0">Фото чека</h2><label class="tab primary-label hidden" id="photoUpload">📷 Загрузить фото<input type="file" accept="image/*" id="photoInput" multiple style="display:none"></label></div>
-<p class="sub notice hidden" id="photoHint" style="margin:10px 0">Загружайте только фото бумажного чека. Не загружайте фото людей и банковских карт.</p>
-<p class="sub">Фото видят участники группы. Загружает и удаляет фото владелец счёта. Фото автоматически удаляются через 48 часов.</p>
-<div id="photoStatus" class="sub"></div>
-<div id="photoGrid" class="photos"></div>
-</div>
-
 <p class="notice hidden" id="billOwnerNote">Блюда, цены, сервисный сбор и скидку вносит владелец счёта — тот, кто его создал. Вы можете отметить в позициях себя.</p>
 <div class="panel billOwnerOnly"><h2>Добавить позицию в счёт</h2>
 <div class="grid3">
@@ -255,7 +248,7 @@ button.linkbtn{background:none;padding:0 2px;color:var(--green);text-decoration:
 </div>
 <div class="panel"><h2>Название группы</h2><div class="linkbox"><input id="groupNameInput"><button class="ownerOnly" onclick="saveGroupName()">Сохранить</button></div><p class="sub" id="ownerLine" style="margin:10px 0 0"></p></div>
 <div class="panel"><h2>Резервная копия и перенос данных</h2><p class="sub">Импорт добавляет данные из файла в эту группу — подходит и для резервной копии из старой версии «Наш бюджет — 7». Участники сопоставляются по имени.</p><div class="actions"><button onclick="exportJSON()">Скачать резервную копию JSON</button><button onclick="exportCSV()">Экспортировать в CSV</button><label class="tab" style="display:inline-flex;align-items:center;gap:6px">Импортировать JSON<input type="file" accept=".json,application/json" style="display:none" onchange="importJSON(event)"></label></div><div class="actions"><button class="danger ownerOnly" onclick="clearAll()">Удалить все расходы и счета</button></div></div>
-<div class="panel"><h2>Завершить расчёт</h2><p class="sub" id="finishText">Когда все рассчитались, владелец завершает расчёт: группа становится только для чтения и через 14 дней удаляется вместе с расходами и фото. До удаления расчёт можно возобновить.</p><div class="actions"><button class="ownerOnly" id="finishBtn" onclick="finishGroup()">Завершить расчёт</button></div></div>
+<div class="panel"><h2>Завершить расчёт</h2><p class="sub" id="finishText">Когда все рассчитались, владелец завершает расчёт: группа становится только для чтения и через 14 дней удаляется вместе с расходами. До удаления расчёт можно возобновить.</p><div class="actions"><button class="ownerOnly" id="finishBtn" onclick="finishGroup()">Завершить расчёт</button></div></div>
 <div class="panel"><h2>Удалить группу</h2><p class="sub">Группа, все её чеки, расходы и журнал удалятся у всех участников, ссылка перестанет работать. Перед удалением можно скачать резервную копию выше.</p><div class="actions"><button class="danger ownerOnly" onclick="deleteGroup(gid)">Удалить группу навсегда</button></div></div>
 </section>
 </div>
@@ -270,7 +263,6 @@ button.linkbtn{background:none;padding:0 2px;color:var(--green);text-decoration:
 <div class="linkbox"><input id="whoNew" placeholder="Ваше имя" onkeydown="if(event.key==='Enter')joinAs()"><button class="primary" onclick="joinAs()">Добавить меня</button></div>
 <div class="actions"><button class="ghost" onclick="closeWho()">Пока только посмотреть</button></div>
 </div></div>
-<div id="lightbox" class="modal hidden" onclick="this.classList.add('hidden')"><div style="text-align:center"><img id="lbImg" alt="Фото чека" style="max-width:100%;max-height:84vh;border-radius:10px;background:#fff"><div style="margin-top:10px"><button class="ghost small" id="lbReport" onclick="event.stopPropagation();reportPhoto(lbPid)">⚠ Пожаловаться на изображение</button></div></div></div>
 <div id="toast" class="hidden"></div>
 
 <script src="config.js?v=3"></script>
@@ -312,16 +304,11 @@ let toastT;function toast(t){const el=$('toast');el.textContent=t;el.classList.r
 /* ---------- хранилище: облако (Firebase) или это устройство ---------- */
 function localStore(id){
  const key='nb-group-'+id,read=()=>norm(lsGet(key,null));
- const write=()=>lsSet(key,S),pk='nb-photos-'+id,pw={};
+ const write=()=>lsSet(key,S);
  const setPath=(path,val)=>{const p=path.split('/');let o=S;for(let i=0;i<p.length-1;i++)o=o[p[i]]=o[p[i]]||{};if(val===null)delete o[p.at(-1)];else o[p.at(-1)]=JSON.parse(JSON.stringify(val))};
  return {kind:'local',
   start(cb){S=read();setStatus('local');cb();addEventListener('storage',e=>{if(e.key===key){S=read();cb()}})},
   presence(){},
-  photos(bid,cb){pw[bid]=cb;cb((lsGet(pk,{})||{})[bid]||{});return()=>delete pw[bid]},
-  async reportPhoto(bid,pid){const all=lsGet(pk,{})||{};if(all[bid]&&all[bid][pid]){all[bid][pid].reported={at:Date.now()};localStorage.setItem(pk,JSON.stringify(all));pw[bid]&&pw[bid](all[bid])}},
-  async unreportPhoto(bid,pid){const all=lsGet(pk,{})||{};if(all[bid]&&all[bid][pid]){delete all[bid][pid].reported;localStorage.setItem(pk,JSON.stringify(all));pw[bid]&&pw[bid](all[bid])}},
-  async setPhoto(bid,pid,val){const all=lsGet(pk,{})||{};if(pid){all[bid]=all[bid]||{};if(val===null)delete all[bid][pid];else all[bid][pid]=val}else delete all[bid];
-   try{localStorage.setItem(pk,JSON.stringify(all))}catch(e){throw Error('не хватает места в браузере')}pw[bid]&&pw[bid](all[bid]||{})},
   async set(path,val){setPath(path,val);write();renderAll()},
   async update(obj){Object.entries(obj).forEach(([p,v])=>setPath(p,v));write();renderAll()},
   async init(data){lsSet(key,data)}};
@@ -336,11 +323,6 @@ async function cloudStore(id){
  return {kind:'cloud',
   start(cb,onErr){d.onValue(r(),s=>{S=norm(s.val());cb()},onErr);d.onValue(d.ref(db,'.info/connected'),s=>{conn=!!s.val();setStatus(conn?'online':'offline');pres()})},
   presence(m){who=m;pres()},
-  // фото лежат отдельно от данных группы, чтобы не грузить их на главной
-  photos(bid,cb,ids){const got={},offs=(ids||[]).map(pid=>d.onValue(d.ref(db,'photos/'+id+'/'+bid+'/'+pid),s=>{got[pid]=s.val();cb({...got})},()=>{got[pid]=null;cb({...got})}));if(!offs.length)cb({});return()=>offs.forEach(f=>f())},
-  setPhoto(bid,pid,val){return d.set(d.ref(db,'photos/'+id+'/'+bid+(pid?'/'+pid:'')),val)},
-  reportPhoto(bid,pid){return Promise.all([d.set(d.ref(db,'photos/'+id+'/'+bid+'/'+pid+'/reported'),{at:Date.now(),uid:USER?USER.uid:''}),d.set(d.ref(db,'reports/'+rid(12)),{gid:id,bid,pid,at:Date.now()})])},
-  unreportPhoto(bid,pid){return d.set(d.ref(db,'photos/'+id+'/'+bid+'/'+pid+'/reported'),null)},
   set(path,val){return d.set(r(path),val)},
   update(obj){return d.update(r(),obj)},
   init(data){return d.set(r(),data)}};
@@ -430,23 +412,16 @@ async function showStats(){
   users.sort((a,b)=>(b.created||0)-(a.created||0));
   // старые записи с почтами (до перехода на анонимные профили) — почты стираем
   {const up={};users.forEach(u=>{if(u.email!==undefined)up[u.id+'/email']=null});if(Object.keys(up).length)d.update(d.ref(db,'stats/users'),up).catch(()=>{})}
-  const reps=Object.entries((await d.get(d.ref(db,'reports')).catch(()=>null))?.val()||{}).map(([id,r])=>({id,...r})).sort((a,b)=>b.at-a.at);
   box.innerHTML=`<div class="panel"><h2>Доступ к приложению</h2><p style="margin:0 0 10px">${CLOSED?'🔒 <b>Приложение закрыто.</b> Пользоваться им могут только администраторы, остальные видят экран «Приложение временно закрыто».':'🟢 <b>Приложение открыто</b> для всех пользователей.'}</p><button class="${CLOSED?'primary':'danger'}" onclick="setClosed(${!CLOSED})">${CLOSED?'Открыть для всех':'Временно закрыть для всех, кроме администраторов'}</button></div>
   <section class="summary">
    <div class="card"><div class="kicker">Пользователей</div><div class="big">${users.length}</div><div class="sub">+${cnt(users,u=>now-u.created<7*D)} за 7 дней · +${cnt(users,u=>now-u.created<D)} за сутки</div></div>
    <div class="card"><div class="kicker">Активны</div><div class="big">${cnt(users,u=>now-u.last<7*D)}</div><div class="sub">за 7 дней · ${cnt(users,u=>now-u.last<D)} за сутки</div></div>
    <div class="card"><div class="kicker">Группы</div><div class="big">${groups.length}</div><div class="sub">${cnt(groups,g=>now-g.last<7*D)} активны за 7 дней</div></div></section>
   <div class="panel"><h2>Регистрации по дням</h2>${bars('',byDay(users,'created'),30)}${bars('Новые группы по дням',byDay(groups,'created'),30)}</div>
-  <div class="panel"><h2>Жалобы на фото</h2>${reps.length?reps.map(r=>`<div class="item" id="rep-${r.id}"><div class="row between"><span>Группа ${esc(String(r.gid).slice(0,8))}… · ${fdt(r.at)}</span><span><button class="ghost small" onclick="viewReported('${r.id}')">Показать</button><button class="ghost small" onclick="resolveReport('${r.id}',false)">Оставить</button><button class="danger small" onclick="resolveReport('${r.id}',true)">Удалить фото</button></span></div><div class="repimg"></div></div>`).join(''):'<p class="sub">Жалоб нет.</p>'}</div>
   <div class="panel"><h2>Профили</h2><div class="rep"><table><thead><tr><th>Анонимный ID</th><th class="n">Создан</th><th class="n">Последний заход</th></tr></thead><tbody>${users.map(u=>`<tr><td>${esc(u.id.slice(0,8))}…</td><td class="n">${u.created?fdate(new Date(u.created).toISOString()):'—'}</td><td class="n">${u.last?fdt(u.last):'—'}</td></tr>`).join('')||'<tr><td colspan="3" class="empty">Пока никого</td></tr>'}</tbody></table></div>
   <p class="sub" style="margin:10px 0 0">Профили анонимные: почты и имена не собираются. Один профиль — одно устройство (браузер). «Последний заход» обновляется не чаще раза в час.</p></div>`}
  catch(e){box.innerHTML=`<div class="panel"><h2>Не удалось загрузить</h2><p class="sub">${esc(e.message)}</p><p class="sub">Скорее всего, в консоли Firebase ещё не опубликованы новые правила базы (раздел stats и admins).</p></div>`}}
 
-async function viewReported(id){try{const {d,db}=await loadFirebase(),r=(await d.get(d.ref(db,'reports/'+id))).val();if(!r)return;const p=(await d.get(d.ref(db,'photos/'+r.gid+'/'+r.bid+'/'+r.pid))).val();
- document.querySelector('#rep-'+id+' .repimg').innerHTML=p&&p.data?`<img src="${esc(p.data)}" style="max-width:100%;max-height:300px;margin-top:8px;border-radius:8px">`:'<p class="sub">Фото уже удалено.</p>'}catch(e){toast('Не получилось: '+e.message)}}
-async function resolveReport(id,del){if(del&&!confirm('Удалить это фото у всех?'))return;try{const {d,db}=await loadFirebase(),r=(await d.get(d.ref(db,'reports/'+id))).val();
- if(r){const ref=d.ref(db,'photos/'+r.gid+'/'+r.bid+'/'+r.pid);await (del?d.remove(ref):d.set(d.ref(db,'photos/'+r.gid+'/'+r.bid+'/'+r.pid+'/reported'),null)).catch(()=>{})}
- await d.remove(d.ref(db,'reports/'+id));document.getElementById('rep-'+id)?.remove();toast(del?'Фото удалено':'Фото снова видно участникам')}catch(e){toast('Не получилось: '+e.message)}}
 
 /* ---------- запуск ---------- */
 function parseGid(s){s=String(s||'').trim();const m=s.match(/[?&]g=([a-z0-9-]+)/i);return m?m[1]:(/^[a-z0-9-]{6,}$/i.test(s)?s:null)}
@@ -469,6 +444,8 @@ async function boot(){
    const tab=lsGet('nb-tab-'+gid,null);if(tab){showTab(tab);localStorage.removeItem('nb-tab-'+gid)}
    const old=lsGet('nb-me-'+gid,null);
    statsPending=true;
+   // фото в приложении больше нет: владелец группы убирает фото прошлых версий и отметки о них в счетах
+   if(store.kind==='cloud'&&USER&&isOwner()){const up={};Object.entries(S.bills).forEach(([bid,b])=>{if(b&&b.photos)up['bills/'+bid+'/photos']=null});if(Object.keys(up).length)store.update(up).catch(()=>{});fb.d.remove(fb.d.ref(fb.db,'groups/'+gid+'-photos')).catch(()=>{})}
    if(me())noteVisit();else if(USER&&S.members[old]&&!S.members[old].uid)setMe(old);else openWho();
    setInterval(()=>{if(me()&&!document.hidden)put('seen/'+me(),Date.now())},5*60e3)}
   rememberGroup();renderAll();if(statsPending){statsPending=false;statsGroup()}
@@ -502,7 +479,7 @@ async function deleteGroup(id){
  const name=(groupData[id]&&groupData[id].meta.name)||(id===gid&&S.meta.name)||lsGet('nb-recent',[]).find(g=>g.id===id)?.name||'Группа';
  const t=prompt(`Группа «${name}» и все её чеки удалятся у ВСЕХ участников без возможности восстановления.\n\nЧтобы подтвердить, введите название группы:`);
  if(t===null)return;if(t.trim().toLowerCase()!==name.trim().toLowerCase())return toast('Название не совпало — группа не удалена');
- try{if(CFG){const {d,db}=await loadFirebase();await d.remove(d.ref(db,'photos/'+id)).catch(()=>{});await d.remove(d.ref(db,'groups/'+id));await d.remove(d.ref(db,'groups/'+id+'-photos')).catch(()=>{})}else{localStorage.removeItem('nb-group-'+id);localStorage.removeItem('nb-photos-'+id)}
+ try{if(CFG){const {d,db}=await loadFirebase();await d.remove(d.ref(db,'groups/'+id));await d.remove(d.ref(db,'groups/'+id+'-photos')).catch(()=>{})}else{localStorage.removeItem('nb-group-'+id);localStorage.removeItem('nb-photos-'+id)}
   forgetGroup(id);['nb-bill-','nb-me-','nb-visit-','nb-tab-'].forEach(k=>localStorage.removeItem(k+id));location.replace(location.pathname+'?deleted=1')}
  catch(e){toast('Не удалось удалить: '+e.message)}
 }
@@ -513,8 +490,8 @@ function forgetGroup(id){lsSet('nb-recent',lsGet('nb-recent',[]).filter(g=>g.id!
 async function syncAccountGroups(){try{const {d,db}=await loadFirebase(),ref=d.ref(db,'users/'+USER.uid+'/groups'),acc=(await d.get(ref)).val()||{};const rec=lsGet('nb-recent',[]);
  Object.entries(acc).sort((a,b)=>(b[1].at||0)-(a[1].at||0)).forEach(([id,g])=>{if(!rec.some(r=>r.id===id))rec.push({id,name:g.name||'Группа',members:''})});
  const up={};rec.forEach(r=>{if(!acc[r.id])up[r.id]={name:r.name||'Группа',at:Date.now()}});if(Object.keys(up).length)d.update(ref,up).catch(()=>{});lsSet('nb-recent',rec.slice(0,40));
- for(const r of rec){try{const m=(await d.get(d.ref(db,'groups/'+r.id+'/meta'))).val();if(m&&m.ownerUid===USER.uid&&m.finishedAt&&Date.now()-m.finishedAt>FINISH_KEEP){await d.remove(d.ref(db,'photos/'+r.id)).catch(()=>{});await d.remove(d.ref(db,'groups/'+r.id));forgetGroup(r.id)}}catch(e){}}}catch(e){}}
-const FINISH_KEEP=14*864e5,PHOTO_KEEP=48*36e5;
+ for(const r of rec){try{const m=(await d.get(d.ref(db,'groups/'+r.id+'/meta'))).val();if(m&&m.ownerUid===USER.uid&&m.finishedAt&&Date.now()-m.finishedAt>FINISH_KEEP){await d.remove(d.ref(db,'groups/'+r.id));forgetGroup(r.id)}}catch(e){}}}catch(e){}}
+const FINISH_KEEP=14*864e5;
 function goHome(){location.href=location.pathname}
 function joinGroup(){const g=parseGid($('joinCode').value);if(!g)return toast('Не похоже на ссылку или код группы');location.href=location.pathname+'?g='+g}
 async function createGroup(){
@@ -557,7 +534,7 @@ function canMember(id){const u=S.members[id]&&S.members[id].uid;return !USER||!u
 function isOwner(meta){if(!USER)return true;return (meta||S.meta).ownerUid===USER.uid}
 function isFinished(){return !!(S.meta&&S.meta.finishedAt)}
 function finishGroup(){if(!isOwner())return deny('Завершить расчёт может только владелец группы');if(isFinished()){if(!confirm('Возобновить расчёт? Группа снова станет доступна для изменений и не будет удалена.'))return;act('reopen','',{'meta/finishedAt':null});return toast('Расчёт возобновлён')}
- if(!confirm('Завершить расчёт?\n\nГруппа станет только для чтения, а через 14 дней удалится у всех вместе с расходами и фото. До этого её можно возобновить.'))return;act('finish','',{'meta/finishedAt':Date.now()});toast('Расчёт завершён')}
+ if(!confirm('Завершить расчёт?\n\nГруппа станет только для чтения, а через 14 дней удалится у всех вместе с расходами. До этого её можно возобновить.'))return;act('finish','',{'meta/finishedAt':Date.now()});toast('Расчёт завершён')}
 function transferOwner(){const mid=$('ownerTo').value,m=S.members[mid];if(!m||!m.uid)return toast('Выберите участника');if(!confirm('Передать владение группой участнику «'+m.name+'»? Вы перестанете быть владельцем.'))return;act('owner_transfer','«'+m.name+'»',{'meta/ownerUid':m.uid});toast('Владение передано')}
 function authored(id){const f=o=>Object.values(o||{}).some(x=>x&&x.by===id);return f(S.expenses)||f(S.bills)||f(S.items)}
 function ownerName(){const o=S.meta.ownerUid;if(!o)return '';const m=memberList().find(x=>x.uid===o);return m?m.name:'другой участник'}
@@ -683,7 +660,7 @@ function saveBill(){
  if(n.currency!==o.currency||n.rate!==o.rate)ch.push(`валюта ${o.currency} по ${o.rate} → ${n.currency} по ${n.rate}`);
  toggleEditBill(false);if(!ch.length)return;
  act('bill_edit',`«${n.name}»: ${ch.join('; ')}`,{['bills/'+id]:{...n,editedBy:me(),editedAt:Date.now()}});toast('Счёт обновлён')}
-function deleteBill(){if(!who())return;const id=curBill();if(id&&!canEdit(S.bills[id]))return deny('Удалить счёт может только тот, кто его создал');if(!id||!confirm('Удалить счёт «'+S.bills[id].name+'» со всеми позициями?'))return;const b=S.bills[id],c=billCalc(id),up={['bills/'+id]:null};itemsOf(id).forEach(i=>up['items/'+i.id]=null);activeBill=null;Promise.resolve(store.setPhoto(id,null,null)).catch(()=>{});
+function deleteBill(){if(!who())return;const id=curBill();if(id&&!canEdit(S.bills[id]))return deny('Удалить счёт может только тот, кто его создал');if(!id||!confirm('Удалить счёт «'+S.bills[id].name+'» со всеми позициями?'))return;const b=S.bills[id],c=billCalc(id),up={['bills/'+id]:null};itemsOf(id).forEach(i=>up['items/'+i.id]=null);activeBill=null;
  act('bill_del',`«${b.name}» от ${fdate(b.date)} — ${fmtc(c.total,b.currency)}, позиций: ${c.items.filter(i=>i.kind==='dish').length}`,up)}
 function needBill(){const id=curBill();if(!id)toast('Сначала создайте или выберите счёт');return id}
 function addDish(){
@@ -711,7 +688,6 @@ function initStatic(){
  document.querySelectorAll('.tab[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
  $('expDate').value=today();
  ['dishPrice','dishQty'].forEach(i=>$(i).addEventListener('input',updateDishPreview));
- $('photoInput').addEventListener('change',e=>{const fs=[...e.target.files];e.target.value='';uploadPhotos(fs)});
  ['expRate','nbRate','ebRate'].forEach(i=>$(i).addEventListener('change',()=>{const cur=document.querySelector(`[data-rate="${i}"]`).value,r=readNum(i);if(cur!=='KZT'&&r>0){const m=lsGet('nb-rates',{});m[cur]=r;lsSet('nb-rates',m)}}));
 }
 function showTab(t){document.querySelectorAll('.tab[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===t));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('hidden',x.id!==t))}
@@ -739,12 +715,11 @@ function renderSelects(force){
 function billsSorted(){return Object.entries(S.bills).map(([id,b])=>({id,...b})).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0))}
 function renderBills(){
  const bills=billsSorted();if(!curBill()&&bills.length)activeBill=bills[0].id;const id=curBill();
- $('billChips').innerHTML=`<button class="bill new" onclick="toggleNewBill(true)">＋ Новый счёт</button>`+bills.map(b=>`<button class="bill ${b.id===id?'active':''}" onclick="setActiveBill('${b.id}')"><b>${esc(b.name)}</b><span>${fdate(b.date)} · ${fmtc(billCalc(b.id).total,b.currency)}${b.photos?' · 📷':''}${billCalc(b.id).unassigned?' · ⚠':''}</span></button>`).join('');
+ $('billChips').innerHTML=`<button class="bill new" onclick="toggleNewBill(true)">＋ Новый счёт</button>`+bills.map(b=>`<button class="bill ${b.id===id?'active':''}" onclick="setActiveBill('${b.id}')"><b>${esc(b.name)}</b><span>${fdate(b.date)} · ${fmtc(billCalc(b.id).total,b.currency)}${billCalc(b.id).unassigned?' · ⚠':''}</span></button>`).join('');
  $('noBill').classList.toggle('hidden',!!id);$('billArea').classList.toggle('hidden',!id);if(!id)return;
  const b=S.bills[id],c=billCalc(id),cur=b.currency,kzt=cur!=='KZT';
  $('billTitle').textContent=b.name;$('billMeta').innerHTML=esc(`${fdate(b.date)} · оплатил(а) ${mname(b.payer)} · ${cur}${kzt?' · курс '+b.rate+' ₸':''}`)+(b.by?`<br><span class="by">счёт создал(а) ${esc(mname(b.by))}, ${fdt(b.at)}${b.editedBy?` · изменил(а) ${esc(mname(b.editedBy))}, ${fdt(b.editedAt)}`:''}</span>`:'');
- watchPhotos(id);
- {const ok=canEdit(b)&&!isFinished();$('ebBtn').classList.toggle('hidden',!ok);$('dbBtn').classList.toggle('hidden',!ok);$('photoUpload').classList.toggle('hidden',!ok);$('photoHint').classList.toggle('hidden',!ok);
+ {const ok=canEdit(b)&&!isFinished();$('ebBtn').classList.toggle('hidden',!ok);$('dbBtn').classList.toggle('hidden',!ok);
   document.querySelectorAll('.billOwnerOnly').forEach(e=>e.classList.toggle('hidden',!ok));$('billOwnerNote').classList.toggle('hidden',ok||isFinished())}
  const un=$('unassigned');un.classList.toggle('hidden',!c.unassigned);
  if(c.unassigned)un.innerHTML=`<strong>Не распределено: ${plural(c.unCount,['позиция','позиции','позиций'])} на ${fmtc(c.unassigned,cur)}.</strong> Нажмите на имена под каждой позицией — кто её ел. Пока никто не отмечен, сумма временно делится поровну.`;
@@ -835,45 +810,9 @@ function convertImport(obj){
 }
 function importJSON(ev){if(!who())return;const f=ev.target.files[0];ev.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>{try{const up=convertImport(JSON.parse(r.result)),n=Object.keys(up).filter(k=>!k.startsWith('members/')).length;if(!n&&!Object.keys(up).length)return toast('В файле нет расходов');if(confirm(`Добавить в группу ${n} записей из файла?`)){act('import',`${n} записей из файла «${f.name}»`,up);toast('Данные импортированы')}}catch(e){toast('Не удалось прочитать файл резервной копии')}};r.readAsText(f)}
 function clearAll(){if(!who())return;if(!isOwner())return deny('Удалить все расходы может только владелец группы');if(confirm('Удалить ВСЕ расходы и ресторанные счета у всех участников? Это нельзя отменить.'))act('clear','',{expenses:null,bills:null,items:null})}
-/* ---------- фото чека и распределение ---------- */
-let distMode=false,photoBill=null,photoUnsub=null,photos={},lastAssign=null;
+/* ---------- распределение позиций ---------- */
+let distMode=false,lastAssign=null;
 const openItems=new Set();
-let photoKey='',lbPid=null;
-function watchPhotos(bid){const ids=bid?Object.keys((S.bills[bid]||{}).photos||{}).sort():[],key=bid+':'+ids.join(',');if(key===photoKey)return;photoKey=key;try{photoUnsub&&photoUnsub()}catch(e){}
- if(bid!==photoBill){photos={};openItems.clear()}photoBill=bid;renderPhotos();photoUnsub=bid?store.photos(bid,v=>{photos=v||{};renderPhotos();cleanPhotos(bid)},ids):null}
-// фото старше 48 часов (или пропавшие) владелец счёта убирает из базы и из счёта
-function cleanPhotos(bid){const b=S.bills[bid];if(!b||!canEdit(b)||isFinished())return;const up={};Object.keys(b.photos||{}).forEach(pid=>{const p=photos[pid];if(p===undefined)return;if(p===null||Date.now()-(p.at||0)>PHOTO_KEEP){up['bills/'+bid+'/photos/'+pid]=null;Promise.resolve(store.setPhoto(bid,pid,null)).catch(()=>{})}});if(Object.keys(up).length)putMany(up)}
-function renderPhotos(){
- const own=canEdit(S.bills[photoBill]),now=Date.now();
- const list=Object.entries(photos).filter(([,p])=>p&&typeof p.data==='string'&&p.data.startsWith('data:image/')&&now-(p.at||0)<PHOTO_KEEP&&(!p.reported||own)).sort((a,b)=>(a[1].at||0)-(b[1].at||0));
- $('photoGrid').innerHTML=list.length?list.map(([pid,p])=>{const h=Math.max(1,Math.ceil((PHOTO_KEEP-(now-p.at))/36e5));
-  return `<div class="ph"><img src="${esc(p.data)}" alt="Фото чека" onclick="openLightbox('${pid}')" ${p.reported?'style="opacity:.35"':''}><div class="sub">${p.by?esc(mname(p.by))+', ':''}${p.at?fdt(p.at):''} · удалится через ${h} ч</div>${p.reported?'<div class="sub" style="color:var(--red)">⚠ Скрыто у участников по жалобе</div>':''}<div class="pa"><button class="ghost small" onclick="openLightbox('${pid}')">Открыть</button>${own?`${p.reported?`<button class="ghost small" onclick="unreportPhoto('${pid}')">Вернуть</button>`:''}<button class="danger small" onclick="deletePhoto('${pid}')" title="Удалить фото">✕</button>`:`<button class="ghost small" onclick="reportPhoto('${pid}')">⚠ Пожаловаться</button>`}</div></div>`}).join(''):'<div class="sub">Фото пока нет.</div>';
-}
-function openLightbox(pid){const p=photos[pid];if(!p)return;lbPid=pid;$('lbImg').src=p.data;$('lbReport').classList.toggle('hidden',canEdit(S.bills[photoBill]));$('lightbox').classList.remove('hidden')}
-async function reportPhoto(pid){if(!pid||!photoBill)return;if(!confirm('Пожаловаться на это изображение? Оно сразу скроется у всех участников, а владелец счёта и администратор решат, удалить ли его.'))return;
- try{await store.reportPhoto(photoBill,pid);$('lightbox').classList.add('hidden');delete photos[pid];renderPhotos();toast('Спасибо, изображение скрыто')}catch(e){toast('Не получилось: '+e.message)}}
-async function unreportPhoto(pid){try{await store.unreportPhoto(photoBill,pid);toast('Фото снова видно участникам')}catch(e){toast('Не получилось: '+e.message)}}
-async function compressImage(file){
- const url=URL.createObjectURL(file);
- try{const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(Error('не удалось открыть изображение'));i.src=url});
-  let max=1280,q=.75,out='';
-  for(let k=0;k<5;k++){const sc=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
-   const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<550e3)break;max*=.82;q=Math.max(.5,q-.07)}
-  return out}finally{URL.revokeObjectURL(url)}
-}
-async function uploadPhotos(files){
- if(!files.length||!who())return;const bid=needBill();if(!bid)return;const b=S.bills[bid];if(!canEdit(b))return deny('Загружать фото может только владелец счёта');
- for(const [k,f] of files.entries()){
-  $('photoStatus').textContent=`Загружаем фото ${files.length>1?(k+1)+' из '+files.length:''}…`;
-  try{const data=await compressImage(f),pid=rid(10);if(data.length>2.7e6)throw Error('фото больше 2 МБ даже после сжатия');await store.setPhoto(bid,pid,{data,by:me(),at:Date.now()});
-   act('photo_add',`в счёт «${b.name}»`,{['bills/'+bid+'/photos/'+pid]:true})}
-  catch(e){toast('Не удалось загрузить фото: '+e.message)}
- }
- $('photoStatus').textContent='';toast(files.length>1?'Фото загружены':'Фото загружено — его видят участники группы');
-}
-function canPhoto(p){return canEdit(S.bills[photoBill])}
-async function deletePhoto(pid){if(!who())return;const bid=photoBill,b=S.bills[bid];if(bid&&!canPhoto(photos[pid]))return deny('Удалить фото может владелец счёта');if(!bid||!confirm('Удалить это фото чека у всех?'))return;
- try{await store.setPhoto(bid,pid,null);act('photo_del',`из счёта «${b?b.name:''}»`,{['bills/'+bid+'/photos/'+pid]:null})}catch(e){toast('Не удалось удалить: '+e.message)}}
 
 function toggleOwner(id,mid){
  if(!who())return;const i=S.items[id];if(!i)return;if(mid!==me()&&!canItem(i))return deny('Отмечать других может владелец счёта. Себя — каждый сам');const own=arr(i.owners),n=own.includes(mid)?own.filter(x=>x!==mid):[...own,mid];

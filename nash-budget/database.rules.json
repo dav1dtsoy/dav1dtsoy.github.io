@@ -54,28 +54,6 @@
         }
       }
     },
-    "photos": {
-      "$gid": {
-        ".write": "auth != null && !newData.exists() && (root.child('groups/'+$gid+'/meta/ownerUid').val() === auth.uid || !root.child('groups/'+$gid+'/meta').exists())",
-        "$bid": {
-          ".write": "auth != null && !newData.exists() && ((root.child('groups/'+$gid+'/bills/'+$bid).exists() && (root.child('groups/'+$gid+'/members/'+root.child('groups/'+$gid+'/bills/'+$bid+'/by').val()+'/uid').val() === auth.uid || !root.child('groups/'+$gid+'/members/'+root.child('groups/'+$gid+'/bills/'+$bid+'/by').val()+'/uid').exists())) || root.child('admins').child(auth.uid).exists() || !root.child('groups/'+$gid+'/bills/'+$bid).exists())",
-          "$pid": {
-            ".read": "auth != null && root.child('groups/'+$gid+'/meta').exists() && data.child('at').val() > now - 172800000 && (!data.child('reported').exists() || (root.child('groups/'+$gid+'/bills/'+$bid).exists() && (root.child('groups/'+$gid+'/members/'+root.child('groups/'+$gid+'/bills/'+$bid+'/by').val()+'/uid').val() === auth.uid || !root.child('groups/'+$gid+'/members/'+root.child('groups/'+$gid+'/bills/'+$bid+'/by').val()+'/uid').exists())) || root.child('admins').child(auth.uid).exists())",
-            ".write": "auth != null && ((((root.child('groups/'+$gid+'/bills/'+$bid).exists() && (root.child('groups/'+$gid+'/members/'+root.child('groups/'+$gid+'/bills/'+$bid+'/by').val()+'/uid').val() === auth.uid || !root.child('groups/'+$gid+'/members/'+root.child('groups/'+$gid+'/bills/'+$bid+'/by').val()+'/uid').exists())) && (!newData.exists() || !root.child('groups/'+$gid+'/meta/finishedAt').exists())) || root.child('admins').child(auth.uid).exists()) || (!newData.exists() && data.child('at').val() < now - 172800000))",
-            ".validate": "newData.child('data').isString() && newData.child('data').val().beginsWith('data:image/jpeg') && newData.child('data').val().length < 2800000 && newData.child('at').isNumber()",
-            "reported": {
-              ".write": "auth != null && !data.exists() && newData.exists()"
-            }
-          }
-        }
-      }
-    },
-    "reports": {
-      ".read": "auth != null && root.child('admins').child(auth.uid).exists()",
-      "$rid": {
-        ".write": "auth != null && (!data.exists() || root.child('admins').child(auth.uid).exists())"
-      }
-    },
     "users": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
