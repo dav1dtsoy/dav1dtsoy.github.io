@@ -77,6 +77,7 @@ button.linkbtn{background:none;padding:0 2px;color:var(--green);text-decoration:
 .brow:last-child{border-bottom:0}.brow:hover strong{text-decoration:underline}.brow .amount{font-weight:700}
 .gfoot{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px 14px;border-top:1px solid var(--line);background:#fafcfb}
 .authbox{max-width:430px;margin:28px auto}.authbox .field{margin-bottom:12px}.authbox #authMsg{margin-bottom:4px}
+.consent{padding-left:20px;margin:0 0 12px}.consent li{margin:0 0 9px;font-size:14px;line-height:1.45}
 .acctline{font-size:12px;color:#c9ded5;display:flex;align-items:center;gap:8px}
 .sbars{display:flex;align-items:flex-end;gap:2px;height:110px;margin:8px 0 4px}.sbar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;position:relative}.sbar span{display:block;background:#37856b;border-radius:3px 3px 0 0;min-height:1px}.sbar i{order:-1;text-align:center;line-height:12px;font-size:9px;font-style:normal;color:var(--muted)}
 .rep{overflow-x:auto}.rep .sub{font-size:11px}.rep td.n,.rep th.n{white-space:normal}
@@ -84,6 +85,23 @@ button.linkbtn{background:none;padding:0 2px;color:var(--green);text-decoration:
 </style>
 </head>
 <body>
+
+<!-- ============ СОГЛАСИЕ ПРИ ПЕРВОМ ОТКРЫТИИ ============ -->
+<div id="consentScreen" class="hidden">
+<header><div class="top"><div><h1>Bill Separator</h1><p>Калькулятор общих расходов</p></div></div></header>
+<main><div class="panel authbox">
+<h2 style="margin-top:0">Прежде чем начать</h2>
+<ul class="consent">
+<li><b>Без регистрации.</b> На этом устройстве создаётся анонимный профиль. Почту, телефон, пароли и фото мы не собираем.</li>
+<li><b>Что хранится.</b> Названия групп, никнеймы участников и суммы, которые вы вводите. Они хранятся в облаке Google Firebase (серверы в Сингапуре, за пределами Казахстана) и видны участникам группы, у которых есть ссылка.</li>
+<li><b>Только калькулятор.</b> Приложение не проводит платежей, не подключается к банкам и не предназначено для учёта финансовых, банковских и иных денежных операций.</li>
+<li><b>Ответственность.</b> Расчёты строятся по данным, которые вводят пользователи; разработчик не отвечает за их точность. Проверяйте суммы перед переводом.</li>
+<li><b>Чужие имена.</b> Добавляя других людей, пишите имена или прозвища — без фамилий и контактов — и сообщите им об этом.</li>
+</ul>
+<p class="sub">Нажимая «Принимаю», вы соглашаетесь с <a href="privacy.html" target="_blank" style="color:inherit">политикой конфиденциальности</a>, в том числе с хранением данных за пределами Казахстана.</p>
+<div class="actions"><button class="primary" id="consentBtn" style="width:100%">Принимаю</button></div>
+</div></main>
+</div>
 
 <!-- ============ ПРИЛОЖЕНИЕ ЗАКРЫТО ============ -->
 <div id="closedScreen" class="hidden">
@@ -112,9 +130,9 @@ button.linkbtn{background:none;padding:0 2px;color:var(--green);text-decoration:
 <p class="sub">Группа — это поездка или компания друзей. После создания вы получите ссылку: отправьте её друзьям, и все будут вести расходы вместе.</p>
 <div class="grid">
 <div class="field"><label>Название группы</label><input id="newGroupName" placeholder="Например, Поездка в Алматы"></div>
-<div class="field"><label>Участники — по одному имени в строке</label><textarea id="newMembers" rows="6">Галина
-</textarea></div>
+<div class="field"><label>Участники — по одному имени в строке</label><textarea id="newMembers" rows="6" placeholder="Аня&#10;Марат&#10;Дима"></textarea><div class="sub" style="margin-top:6px">Пишите имя или прозвище — до 20 символов, без фамилий, телефонов и других контактов.</div></div>
 </div>
+<label class="sub" style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;cursor:pointer"><input type="checkbox" id="membersConsent" style="margin-top:3px;width:auto"> <span>Я сообщу участникам, что добавил(а) их в группу, и они не против.</span></label>
 <div class="actions"><button class="primary" id="createBtn" onclick="createGroup()">Создать группу</button></div>
 </div>
 <div class="panel"><h2>Присоединиться к группе</h2>
@@ -242,9 +260,10 @@ button.linkbtn{background:none;padding:0 2px;color:var(--green);text-decoration:
 <div id="syncNotice" class="notice" style="margin-top:12px"></div></div>
 <div class="panel"><h2>Участники</h2><p class="sub">Можно добавить сколько угодно участников. Переименование меняет имя во всех записях. Удалить можно только того, кто ещё не участвует ни в одном расходе.</p>
 <div id="memberList"></div>
-<div class="linkbox" style="margin-top:12px"><input id="newMemberName" placeholder="Имя нового участника" onkeydown="if(event.key==='Enter')addMember()"><button class="primary" onclick="addMember()">Добавить</button></div>
+<div class="linkbox" style="margin-top:12px"><input id="newMemberName" maxlength="20" placeholder="Имя или прозвище (без фамилии и контактов)" onkeydown="if(event.key==='Enter')addMember()"><button class="primary" onclick="addMember()">Добавить</button></div>
 <h3>Это я</h3><p class="sub">Выберите себя — вы будете подставляться как плательщик по умолчанию. Выбор запоминается в профиле на этом устройстве.</p>
 <select id="meSelect" style="max-width:280px" onchange="setMe(this.value)"></select><div id="meLockNote" class="sub hidden" style="margin-top:6px">🔒 Вы уже вносили записи под этим именем, поэтому сменить его нельзя.</div>
+<div id="forgetMeBox" class="hidden" style="margin-top:12px"><button class="ghost small" onclick="forgetMe()">Убрать моё имя из группы</button><div class="sub" style="margin-top:4px">Если на вас нет расходов, вы удалитесь из группы. Если есть — расчёты останутся, а имя заменится на обезличенное «Участник N».</div></div>
 </div>
 <div class="panel"><h2>Название группы</h2><div class="linkbox"><input id="groupNameInput"><button class="ownerOnly" onclick="saveGroupName()">Сохранить</button></div><p class="sub" id="ownerLine" style="margin:10px 0 0"></p></div>
 <div class="panel"><h2>Резервная копия и перенос данных</h2><p class="sub">Импорт добавляет данные из файла в эту группу — подходит и для резервной копии из старой версии «Наш бюджет — 7». Участники сопоставляются по имени.</p><div class="actions"><button onclick="exportJSON()">Скачать резервную копию JSON</button><button onclick="exportCSV()">Экспортировать в CSV</button><label class="tab" style="display:inline-flex;align-items:center;gap:6px">Импортировать JSON<input type="file" accept=".json,application/json" style="display:none" onchange="importJSON(event)"></label></div><div class="actions"><button class="danger ownerOnly" onclick="clearAll()">Удалить все расходы и счета</button></div></div>
@@ -260,7 +279,7 @@ button.linkbtn{background:none;padding:0 2px;color:var(--green);text-decoration:
 <p class="sub" style="font-size:13px">Выберите своё имя — так в журнале будет видно, кто что добавил или изменил. Имя запомнится в профиле на этом устройстве.</p>
 <div id="whoList" class="people" style="margin-top:12px"></div>
 <h3 style="font-size:14px;margin:16px 0 6px">Меня нет в списке</h3>
-<div class="linkbox"><input id="whoNew" placeholder="Ваше имя" onkeydown="if(event.key==='Enter')joinAs()"><button class="primary" onclick="joinAs()">Добавить меня</button></div>
+<div class="linkbox"><input id="whoNew" maxlength="20" placeholder="Ваше имя или прозвище" onkeydown="if(event.key==='Enter')joinAs()"><button class="primary" onclick="joinAs()">Добавить меня</button></div>
 <div class="actions"><button class="ghost" onclick="closeWho()">Пока только посмотреть</button></div>
 </div></div>
 <div id="toast" class="hidden"></div>
@@ -367,9 +386,14 @@ async function resetProfile(){
  Object.keys(localStorage).filter(k=>k.startsWith('nb-')).forEach(k=>localStorage.removeItem(k));
  try{if(window.caches)for(const k of await caches.keys())await caches.delete(k)}catch(e){}
  alert('Профиль сброшен. Приложение откроется заново с новым анонимным профилем.');location.href=location.pathname}
+const CONSENT_KEY='nb-consent-v1';
+function askConsent(){if(lsGet(CONSENT_KEY,0))return Promise.resolve();
+ ['landing','app','statsScreen','closedScreen'].forEach(i=>$(i).classList.add('hidden'));$('consentScreen').classList.remove('hidden');
+ return new Promise(res=>{$('consentBtn').onclick=()=>{lsSet(CONSENT_KEY,Date.now());$('consentScreen').classList.add('hidden');res()}})}
 function showError(title,text){showClosed();$('closedTitle').textContent=title;$('closedText').textContent=text}
 async function start(){
  if(!AUTH)return boot();
+ await askConsent();
  try{const {au,auth}=await loadFirebase();let u=await waitAuth(auth,au);
   if(!u){u=(await au.signInAnonymously(auth)).user;USER=u;await migrateLegacy()}
   USER=u;renderAccount();await loadClosed();
@@ -391,7 +415,7 @@ async function setClosed(v){if(!confirm(v?'Закрыть приложение? 
 // каждое устройство отмечает свой аккаунт и открытые группы; читать всё может только администратор
 function statsTouch(force){if(!USER||!fb)return;const k='nb-stat-'+USER.uid;if(!force&&Date.now()-lsGet(k,0)<3600e3)return;lsSet(k,Date.now());
  const c=Date.parse(USER.metadata&&USER.metadata.creationTime)||Date.now();
- fb.d.update(fb.d.ref(fb.db,'stats/users/'+USER.uid),{created:c,last:Date.now()}).catch(()=>{})}
+ fb.d.update(fb.d.ref(fb.db,'stats/users/'+USER.uid),{created:c,last:Date.now(),consent:lsGet(CONSENT_KEY,0)||null}).catch(()=>{})}
 function statsGroup(){if(!USER||!fb||!gid)return;fb.d.update(fb.d.ref(fb.db,'stats/groups/'+gid),{created:S.meta.created||null,last:Date.now(),members:memberList().length,accounts:memberList().filter(m=>m.uid).length}).catch(()=>{})}
 // кнопку 📊 видит администратор, а пока администратора нет — любой вошедший (чтобы им можно было стать)
 async function checkAdmin(){if(!USER)return false;try{const {d,db}=await loadFirebase(),all=(await d.get(d.ref(db,'admins'))).val()||{},ok=!!all[USER.uid],show=ok||!Object.keys(all).length;
@@ -455,7 +479,7 @@ const groupData={};
 async function showLanding(err){
  $('app').classList.add('hidden');$('landing').classList.remove('hidden');
  $('landingStatus').textContent=CFG?'Синхронизация включена':'Без синхронизации';
- if($('newMembers').value.trim()==='Галина')$('newMembers').value=myName()?myName()+'\n':'';
+ if(!$('newMembers').value.trim()&&myName())$('newMembers').value=myName()+'\n';
  if(USER)await syncAccountGroups();
  if(err){$('landingError').textContent=err;$('landingError').classList.remove('hidden')}
  const rec=lsGet('nb-recent',[]);renderMyGroups();if(!rec.length)return;
@@ -498,6 +522,8 @@ async function createGroup(){
  const name=$('newGroupName').value.trim()||'Наша группа';
  const names=$('newMembers').value.split('\n').map(s=>s.trim()).filter(Boolean);
  if(names.length<2)return toast('Добавьте хотя бы двух участников');
+ {const bad=names.map(nameProblem).find(Boolean);if(bad)return toast(bad)}
+ if(!$('membersConsent').checked)return toast('Подтвердите, что участники знают о группе и не против');
  if(new Set(names.map(n=>n.toLowerCase())).size!==names.length)return toast('Имена участников должны быть разными');
  $('createBtn').disabled=true;
  try{const id=newGroupId(),data={meta:{name,created:Date.now(),...(USER?{ownerUid:USER.uid}:{})},members:{}};names.forEach((n,i)=>data.members[rid(8)]={name:n,order:i});
@@ -508,14 +534,26 @@ function shareUrl(){return location.origin+location.pathname+'?g='+gid}
 async function copyLink(){try{await navigator.clipboard.writeText(shareUrl());toast('Ссылка скопирована — отправьте её друзьям')}catch(e){$('shareLink').select();toast('Скопируйте ссылку вручную')}}
 
 /* ---------- участники ---------- */
+// имена — только никнеймы: коротко и без контактов (меньше персональных данных)
+const NAME_MAX=20;
+function nameProblem(n){n=String(n||'').trim();if(!n)return 'Введите имя';if(n.length>NAME_MAX)return '«'+n.slice(0,24)+'…» — длиннее '+NAME_MAX+' символов. Сократите до имени или прозвища';
+ if(/@/.test(n))return 'Похоже на почту. Укажите только имя или прозвище';if(/\d[\d\s()+-]{6,}\d/.test(n)||/\d{6,}/.test(n))return 'Похоже на телефон или номер документа. Укажите только имя или прозвище';return ''}
 function memberList(){return Object.entries(S.members).map(([id,m])=>({id,...m})).sort((a,b)=>(a.order||0)-(b.order||0)||a.name.localeCompare(b.name))}
 function mname(id){return S.members[id]?.name||'Удалённый участник'}
 function names(ids){return arr(ids).map(mname).map(esc).join(', ')}
 function memberUsed(id){return Object.values(S.expenses).some(e=>e.payer===id||arr(e.owners).includes(id))||Object.values(S.bills).some(b=>b.payer===id)||Object.values(S.items).some(i=>arr(i.owners).includes(id))}
 function rawNames(ids){return arr(ids).map(mname).join(', ')}
 function nextOrder(){return Math.max(0,...memberList().map(m=>m.order||0))+1}
-function addMember(){if(!who())return;const n=$('newMemberName').value.trim();if(!n)return;if(memberList().some(m=>m.name.toLowerCase()===n.toLowerCase()))return toast('Такой участник уже есть');act('member_add',n,{['members/'+rid(8)]:{name:n,order:nextOrder()}});$('newMemberName').value='';toast(n+' добавлен(а)')}
-function renameMember(id){if(!who())return;if(!canMember(id))return deny('Имя может изменить только сам участник');const inp=document.querySelector(`[data-mid="${id}"]`),n=inp.value.trim(),old=mname(id);if(!n)return toast('Имя не может быть пустым');if(n===old)return;if(memberList().some(m=>m.id!==id&&m.name.toLowerCase()===n.toLowerCase()))return toast('Такое имя уже есть');act('member_rename',`${old} → ${n}`,{['members/'+id+'/name']:n});toast('Имя сохранено')}
+function addMember(){if(!who())return;const n=$('newMemberName').value.trim();if(!n)return;{const bad=nameProblem(n);if(bad)return toast(bad)}if(!confirm('Добавить «'+n+'»? Подтвердите, что этот человек знает о группе и не против.'))return;if(memberList().some(m=>m.name.toLowerCase()===n.toLowerCase()))return toast('Такой участник уже есть');act('member_add',n,{['members/'+rid(8)]:{name:n,order:nextOrder()}});$('newMemberName').value='';toast(n+' добавлен(а)')}
+function renameMember(id){if(!who())return;if(!canMember(id))return deny('Имя может изменить только сам участник');const inp=document.querySelector(`[data-mid="${id}"]`),n=inp.value.trim(),old=mname(id);if(!n)return toast('Имя не может быть пустым');{const bad=nameProblem(n);if(bad)return toast(bad)}if(n===old)return;if(memberList().some(m=>m.id!==id&&m.name.toLowerCase()===n.toLowerCase()))return toast('Такое имя уже есть');act('member_rename',`${old} → ${n}`,{['members/'+id+'/name']:n});toast('Имя сохранено')}
+// «Убрать моё имя из группы»: без расходов — удаляемся; с расходами — имя обезличивается, в журнале тоже
+function forgetMe(){const m=me();if(!m)return;const old=mname(m),used=memberUsed(m)||authored(m);
+ let k=1;while(memberList().some(x=>x.name==='Участник '+k))k++;const anon='Участник '+k;
+ if(!confirm(used?`Убрать ваше имя «${old}» из группы?\n\nНа вас есть расходы, поэтому расчёты останутся, а имя везде заменится на «${anon}». Вы перестанете быть этим участником на этом устройстве.`:`Убрать ваше имя «${old}» из группы?\n\nВы будете удалены из списка участников.`))return;
+ const up={},re=new RegExp(old.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g');
+ Object.entries(S.log).forEach(([lid,l])=>{if(l&&typeof l.t==='string'&&l.t.includes(old))up['log/'+lid+'/t']=l.t.replace(re,anon)});
+ if(used)up['members/'+m]={name:anon,order:S.members[m].order||0};else up['members/'+m]=null;
+ lsSet('nb-me-'+gid,null);putMany(up).then(()=>{toast(used?'Имя заменено на «'+anon+'»':'Вы удалены из группы');openWho()})}
 function removeMember(id){if(!who())return;if(!canMember(id))return deny('Нельзя удалить участника, который выбрал это имя');if(memberUsed(id))return toast('Нельзя удалить: участник есть в расходах или счетах');if(memberList().length<=2)return toast('В группе должно остаться хотя бы двое');if(confirm('Удалить участника «'+mname(id)+'»?')){if(id===me())lsSet('nb-me-'+gid,null);act('member_del',mname(id),{['members/'+id]:null})}}
 function takenByOther(id){const u=S.members[id]&&S.members[id].uid;return !!(USER&&u&&u!==USER.uid)}
 async function setMe(id){
@@ -550,7 +588,7 @@ function noteVisit(){const m=me();if(!m||!store)return;store.presence(m);const u
 function openWho(){$('whoList').innerHTML=memberList().map(m=>takenByOther(m.id)?`<button class="person" disabled title="Это имя уже выбрал другой участник">${esc(m.name)} 🔒</button>`:`<button class="person" onclick="pickMe('${m.id}')">${esc(m.name)}</button>`).join('');$('whoNew').value=myName();$('whoModal').classList.remove('hidden')}
 function closeWho(){$('whoModal').classList.add('hidden')}
 async function pickMe(id){if(takenByOther(id))return toast('«'+mname(id)+'» уже выбрал(а) другой участник');await setMe(id);lsSet('nb-nick',mname(id));closeWho();toast('Привет, '+mname(id)+'!')}
-function joinAs(){const n=$('whoNew').value.trim();if(!n)return toast('Введите имя');const ex=memberList().find(m=>m.name.toLowerCase()===n.toLowerCase());if(ex)return pickMe(ex.id);
+function joinAs(){const n=$('whoNew').value.trim();if(!n)return toast('Введите имя');{const bad=nameProblem(n);if(bad)return toast(bad)}const ex=memberList().find(m=>m.name.toLowerCase()===n.toLowerCase());if(ex)return pickMe(ex.id);
  const id=rid(8);putMany({['members/'+id]:{name:n,order:nextOrder(),...(USER?{uid:USER.uid}:{})},['log/'+rid(12)]:{by:id,at:Date.now(),a:'member_join',t:''}});pickMe(id)}
 function renderMeBtn(){const m=me();$('meBtn').textContent=m?'Я: '+mname(m):'Кто я?'}
 function fdt(ts){return new Date(ts).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
@@ -710,7 +748,7 @@ function renderPickers(){
 function renderSelects(force){
  const ms=memberList(),opts=ms.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('');
  document.querySelectorAll('.memberSelect').forEach(s=>{const v=s.value;if(s.dataset.sig!==opts||force){s.innerHTML=opts;s.dataset.sig=opts;s.value=S.members[v]&&!force?v:(me()||ms[0]?.id||'')}});
- const ms2=$('meSelect');const o2='<option value="">— не выбрано —</option>'+ms.map(m=>`<option value="${m.id}"${takenByOther(m.id)?' disabled':''}>${esc(m.name)}${takenByOther(m.id)?' 🔒':''}</option>`).join('');if(ms2.dataset.sig!==o2){ms2.innerHTML=o2;ms2.dataset.sig=o2}ms2.value=me()||'';ms2.disabled=!!(USER&&me()&&authored(me()));$('meLockNote').classList.toggle('hidden',!ms2.disabled);
+ const ms2=$('meSelect');const o2='<option value="">— не выбрано —</option>'+ms.map(m=>`<option value="${m.id}"${takenByOther(m.id)?' disabled':''}>${esc(m.name)}${takenByOther(m.id)?' 🔒':''}</option>`).join('');if(ms2.dataset.sig!==o2){ms2.innerHTML=o2;ms2.dataset.sig=o2}ms2.value=me()||'';ms2.disabled=!!(USER&&me()&&authored(me()));$('forgetMeBox').classList.toggle('hidden',!me()||isFinished());$('meLockNote').classList.toggle('hidden',!ms2.disabled);
 }
 function billsSorted(){return Object.entries(S.bills).map(([id,b])=>({id,...b})).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0))}
 function renderBills(){
