@@ -231,7 +231,7 @@ button.linkbtn{background:none;padding:0 2px;color:var(--green);text-decoration:
 
 <section id="history" class="view hidden"><div class="panel"><div class="row between"><h2 style="margin:0">История расходов</h2><select id="historyFilter" style="max-width:200px" onchange="renderHistory()"><option value="all">Все операции</option><option value="regular">Обычные расходы</option><option value="restaurant">Ресторанные счета</option><option value="transfer">Переводы долгов</option></select></div><div id="historyList" style="margin-top:10px"></div></div></section>
 
-<section id="settle" class="view hidden"><div class="panel"><h2>Баланс участников</h2><p class="sub">Плюс — участнику должны вернуть деньги. Минус — ему нужно перевести деньги группе.</p><div id="balances"></div><h3>Оптимальные переводы</h3><p class="sub">План не меняется, пока не добавятся новые расходы: можно переводить всем одновременно по этому списку. Когда перевод сделан, нажмите «Перевёл» — строка уйдёт в «Уже переведено», остальные строки останутся прежними.</p><div id="transfers"></div></div></section>
+<section id="settle" class="view hidden"><div class="panel"><h2>Баланс участников</h2><p class="sub">Плюс — участнику должны вернуть деньги. Минус — ему нужно перевести деньги группе.</p><div id="balances"></div><h3>Оптимальные переводы</h3><p class="sub">План не меняется, пока не добавятся новые расходы: можно переводить всем одновременно по этому списку. Когда перевод сделан, нажмите «Перевёл» — строка уйдёт в «Уже переведено», остальные строки останутся прежними. Кнопка «Перевёл» только отмечает перевод в расчёте: сами деньги участники переводят друг другу вне приложения.</p><div id="transfers"></div></div></section>
 
 <section id="reports" class="view hidden"><div class="panel"><h2>Отчёты и аналитика</h2><div class="summary" style="margin-top:10px"><div class="card"><div class="kicker">Всего</div><div class="big" id="reportTotal">0 ₸</div></div><div class="card"><div class="kicker">Операций</div><div class="big" id="reportOps">0</div></div><div class="card"><div class="kicker">Среднее на человека</div><div class="big" id="reportAverage">0 ₸</div></div></div><h3>По категориям</h3><div id="categoryReport"></div><h3>По участникам</h3><div id="payerReport"></div></div></section>
 
@@ -259,7 +259,7 @@ button.linkbtn{background:none;padding:0 2px;color:var(--green);text-decoration:
 <div class="panel"><h2>Удалить группу</h2><p class="sub">Группа, все её чеки, расходы и журнал удалятся у всех участников, ссылка перестанет работать. Перед удалением можно скачать резервную копию выше.</p><div class="actions"><button class="danger ownerOnly" onclick="deleteGroup(gid)">Удалить группу навсегда</button></div></div>
 </section>
 </div>
-<footer>Bill Separator · расчёты ведутся в тенге по сохранённому курсу каждой операции · <a href="privacy.html" target="_blank" style="color:inherit">Конфиденциальность</a></footer>
+<footer>Bill Separator — калькулятор общих расходов: приложение только считает доли и не проводит платежей, не подключается к банкам и не хранит банковские данные.<br>Расчёты ведутся в тенге по сохранённому курсу каждой операции · <a href="privacy.html" target="_blank" style="color:inherit">Конфиденциальность</a></footer>
 </main>
 </div>
 <div id="whoModal" class="modal hidden"><div class="sheet">
