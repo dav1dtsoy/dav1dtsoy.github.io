@@ -1,7 +1,7 @@
 {
   "name": "Bill Separator",
   "short_name": "Bill Separator",
-  "description": "Общие расходы с друзьями: ресторанные счета и кто кому должен",
+  "description": "Калькулятор общих расходов: делит счета с друзьями и показывает, кто кому должен",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -23,8 +23,8 @@
   ],
   "id": "./",
   "categories": [
-    "finance",
-    "utilities"
+    "utilities",
+    "productivity"
   ],
   "orientation": "portrait"
 }
