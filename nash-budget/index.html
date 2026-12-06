@@ -423,7 +423,8 @@ function statsTouch(force){if(!USER||!fb)return;const k='nb-stat-'+USER.uid;if(!
  fb.d.update(fb.d.ref(fb.db,'stats/users/'+USER.uid),{created:c,last:Date.now(),consent:lsGet(CONSENT_KEY,0)||null}).catch(()=>{})}
 function statsGroup(){if(!USER||!fb||!gid)return;fb.d.update(fb.d.ref(fb.db,'stats/groups/'+gid),{created:S.meta.created||null,last:Date.now(),members:memberList().length,accounts:memberList().filter(m=>m.uid).length}).catch(()=>{})}
 // кнопку 📊 видит администратор, а пока администратора нет — любой вошедший (чтобы им можно было стать)
-async function checkAdmin(){if(!USER)return false;try{const {d,db}=await loadFirebase(),all=(await d.get(d.ref(db,'admins'))).val()||{},ok=!!all[USER.uid],show=ok||!Object.keys(all).length;
+let IS_ADMIN=false;
+async function checkAdmin(){if(!USER)return false;try{const {d,db}=await loadFirebase(),all=(await d.get(d.ref(db,'admins'))).val()||{},ok=!!all[USER.uid],show=ok||!Object.keys(all).length;IS_ADMIN=ok;if(ok&&gid&&typeof renderSettings==='function'){memSig='';try{renderSettings()}catch(e){}}
  document.querySelectorAll('.adminOnly').forEach(e=>{e.classList.toggle('hidden',!show);const b=e.querySelector('button');if(b&&!ok)b.textContent=b.textContent.includes('Статистика')?'📊 Стать администратором':'📊 Стать админом'});return ok}catch(e){return false}}
 async function claimAdmin(){try{const {d,db}=await loadFirebase();await d.set(d.ref(db,'admins/'+USER.uid),true);location.reload()}catch(e){toast('Не получилось: '+e.message)}}
 function dayKey(ts){const d=new Date(ts);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)}
@@ -598,7 +599,7 @@ function joinAs(){const n=$('whoNew').value.trim();if(!n)return toast('Введ�
 function renderMeBtn(){const m=me();$('meBtn').textContent=m?'Я: '+mname(m):'Кто я?'}
 function fdt(ts){return new Date(ts).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
 function byLine(o){return o&&o.by?`<span class="by">внёс(ла) ${esc(mname(o.by))}${o.at?', '+fdt(o.at):''}</span>`:''}
-const VERB={photo_add:'добавил(а) фото чека',photo_del:'удалил(а) фото чека',receipt_import:'загрузил(а) позиции из чека',dish_assign:'отметил(а), кто ел',visit:'зашёл(ла) в группу',member_join:'присоединился(ась) к группе',exp_add:'добавил(а) расход',exp_del:'удалил(а) расход',transfer:'отметил(а) перевод долга',transfer_del:'удалил(а) перевод долга',bill_add:'создал(а) ресторанный счёт',bill_edit:'изменил(а) счёт',bill_del:'удалил(а) счёт',dish_add:'добавил(а) блюдо',service_add:'добавил(а) сервисный сбор',discount_add:'добавил(а) скидку',item_del:'удалил(а) позицию',member_add:'добавил(а) участника',member_rename:'переименовал(а) участника',member_del:'удалил(а) участника',group_rename:'переименовал(а) группу',import:'импортировал(а) данные',clear:'удалил(а) все расходы и счета',owner_set:'стал(а) владельцем группы',member_unbind:'отвязал(а) имя участника',owner_transfer:'передал(а) владение группой',finish:'завершил(а) расчёт',reopen:'возобновил(а) расчёт'};
+const VERB={photo_add:'добавил(а) фото чека',photo_del:'удалил(а) фото чека',receipt_import:'загрузил(а) позиции из чека',dish_assign:'отметил(а), кто ел',visit:'зашёл(ла) в группу',member_join:'присоединился(ась) к группе',exp_add:'добавил(а) расход',exp_del:'удалил(а) расход',transfer:'отметил(а) перевод долга',transfer_del:'удалил(а) перевод долга',bill_add:'создал(а) ресторанный счёт',bill_edit:'изменил(а) счёт',bill_del:'удалил(а) счёт',dish_add:'добавил(а) блюдо',service_add:'добавил(а) сервисный сбор',discount_add:'добавил(а) скидку',item_del:'удалил(а) позицию',member_add:'добавил(а) участника',member_rename:'переименовал(а) участника',member_del:'удалил(а) участника',group_rename:'переименовал(а) группу',import:'импортировал(а) данные',clear:'удалил(а) все расходы и счета',owner_set:'стал(а) владельцем группы',member_unbind:'отвязал(а) имя участника',owner_reset:'сбросил(а) владельца группы',owner_transfer:'передал(а) владение группой',finish:'завершил(а) расчёт',reopen:'возобновил(а) расчёт'};
 let logSig='';
 function renderJournal(){
  const online=new Set(Object.values(S.presence).map(p=>p&&p.m).filter(Boolean)),ms=memberList();
@@ -813,17 +814,22 @@ function renderSettings(){
  {const others=memberList().filter(m=>m.uid&&m.uid!==(USER&&USER.uid));
  $('ownerLine').innerHTML=!USER?'':!S.meta.ownerUid?'У группы пока нет владельца. <button class="linkbtn" onclick="claimOwner()">Стать владельцем</button>'
   :isOwner()?`Вы владелец группы.${others.length?` Передать владение: <select id="ownerTo" style="max-width:180px">${others.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select> <button class="small" onclick="transferOwner()">Передать</button>`:''}`
-  :`Владелец группы: <b>${esc(ownerName())}</b>`}
+  :`Владелец группы: <b>${esc(ownerName())}</b>${IS_ADMIN?' <button class="small" onclick="resetOwner()" title="Для случаев, когда владелец сменил телефон и потерял доступ">Сбросить владельца</button>':''}`}
  $('finishBtn').textContent=isFinished()?'Возобновить расчёт':'Завершить расчёт';
  document.querySelectorAll('.ownerOnly').forEach(b=>{b.disabled=!isOwner();b.title=isOwner()?'':'Доступно только владельцу группы'});
- const ms=memberList(),sig=ms.map(m=>m.id+':'+m.name+':'+memberUsed(m.id)+':'+canMember(m.id)+':'+takenByOther(m.id)+':'+isOwner()).join('|'),box=$('memberList');
+ const ms=memberList(),sig=ms.map(m=>m.id+':'+m.name+':'+memberUsed(m.id)+':'+canMember(m.id)+':'+takenByOther(m.id)+':'+isOwner()+':'+IS_ADMIN).join('|'),box=$('memberList');
  if(sig===memSig||box.contains(document.activeElement))return;memSig=sig;
- box.innerHTML=ms.map(m=>{const ok=canMember(m.id),lock=ok?'':' disabled title="Это имя выбрал участник — менять его может только он сам"';return `<div class="mrow"><input data-mid="${m.id}" value="${esc(m.name)}"${lock} onkeydown="if(event.key==='Enter')renameMember('${m.id}')"><button class="small"${lock} onclick="renameMember('${m.id}')">Сохранить</button>${isOwner()&&takenByOther(m.id)?`<button class="small" onclick="unbindMember('${m.id}')" title="Освободить имя, чтобы участник мог снова выбрать его на новом телефоне">Отвязать</button>`:''}<button class="danger small" onclick="removeMember('${m.id}')" ${memberUsed(m.id)?'disabled title="Участвует в расходах"':lock}>Удалить</button></div>`}).join('');
+ box.innerHTML=ms.map(m=>{const ok=canMember(m.id),lock=ok?'':' disabled title="Это имя выбрал участник — менять его может только он сам"';return `<div class="mrow"><input data-mid="${m.id}" value="${esc(m.name)}"${lock} onkeydown="if(event.key==='Enter')renameMember('${m.id}')"><button class="small"${lock} onclick="renameMember('${m.id}')">Сохранить</button>${(isOwner()||IS_ADMIN)&&takenByOther(m.id)?`<button class="small" onclick="unbindMember('${m.id}')" title="Освободить имя, чтобы участник мог снова выбрать его на новом телефоне">Отвязать</button>`:''}<button class="danger small" onclick="removeMember('${m.id}')" ${memberUsed(m.id)?'disabled title="Участвует в расходах"':lock}>Удалить</button></div>`}).join('');
 }
 // владелец освобождает имя, привязанное к старому профилю (новый телефон, очищенный браузер)
-function unbindMember(id){if(!isOwner())return deny('Отвязать имя может только владелец группы');const n=mname(id);
+// запись от администратора, который может ещё не выбрать имя в группе
+function adminAct(a,t,up){if(me())return act(a,t,up);putMany(up);return true}
+function resetOwner(){if(!IS_ADMIN)return deny('Сбросить владельца может только администратор');
+ if(!confirm('Сбросить владельца группы «'+(S.meta.name||'Группа')+'»?\n\nДелайте это, только если владелец сменил телефон или браузер и потерял доступ. После сброса любой участник группы сможет стать владельцем.'))return;
+ if(adminAct('owner_reset','',{'meta/ownerUid':null}))toast('Владелец сброшен. Теперь можно нажать «Стать владельцем»')}
+function unbindMember(id){if(!isOwner()&&!IS_ADMIN)return deny('Отвязать имя может только владелец группы');const n=mname(id);
  if(!confirm(`Отвязать имя «${n}» от профиля?\n\nПосле этого любой, у кого есть ссылка, сможет выбрать это имя. Делайте это, только если ${n} сменил(а) телефон или браузер и не может войти под своим именем.`))return;
- if(act('member_unbind',n,{['members/'+id+'/uid']:null}))toast('Имя «'+n+'» освобождено')
+ if(adminAct('member_unbind',n,{['members/'+id+'/uid']:null}))toast('Имя «'+n+'» освобождено')
 }
 
 /* ---------- данные ---------- */
