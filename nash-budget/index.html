@@ -94,7 +94,7 @@ button.linkbtn{background:none;padding:0 2px;color:var(--green);text-decoration:
 <ul class="consent">
 <li><b>Без регистрации.</b> На этом устройстве создаётся анонимный профиль. Почту, телефон, пароли и фото мы не собираем.</li>
 <li><b>Что хранится.</b> Названия групп, никнеймы участников и суммы, которые вы вводите. Они хранятся в облаке Google Firebase (серверы в Сингапуре, за пределами Казахстана) и видны участникам группы, у которых есть ссылка.</li>
-<li><b>Только калькулятор.</b> Приложение не проводит платежей, не подключается к банкам и не предназначено для учёта финансовых, банковских и иных денежных операций.</li>
+<li><b>Только калькулятор.</b> Приложение не проводит платежей, не подключается к банкам и не предназначено для учёта финансовых, банковских и иных денежных операций. Суммы в другой валюте пересчитываются в тенге условно, по курсу, который вы указали, — это не обмен валюты.</li>
 <li><b>Ответственность.</b> Расчёты строятся по данным, которые вводят пользователи; разработчик не отвечает за их точность. Проверяйте суммы перед переводом.</li>
 <li><b>Чужие имена.</b> Добавляя других людей, пишите имена или прозвища — без фамилий и контактов — и сообщите им об этом.</li>
 </ul>
@@ -164,10 +164,11 @@ button.linkbtn{background:none;padding:0 2px;color:var(--green);text-decoration:
  <div class="field"><label>Название расхода</label><input id="expName" placeholder="Например, продукты, такси, отель"></div>
  <div class="field"><label>Категория</label><select id="expCategory"><option>Жильё</option><option>Питание</option><option>Транспорт</option><option>Развлечения</option><option>Покупки</option><option>Аптека</option><option>Другое</option></select></div>
  <div class="field"><label>Сумма</label><input id="expAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></div>
- <div class="field"><label>Валюта</label><select id="expCurrency" class="currency" data-rate="expRate"></select></div>
+ <div class="field"><label>Валюта (условно)</label><input id="expCurrency" class="currency" data-rate="expRate" maxlength="12" value="тенге" autocomplete="off" spellcheck="false" placeholder="название валюты"></div>
  <div class="field"><label>Курс к тенге (1 единица валюты)</label><input id="expRate" type="number" min="0.000001" step="any" value="1" inputmode="decimal"></div>
  <div class="field"><label>Кто оплатил</label><select id="expPayer" class="memberSelect"></select></div>
  <div class="field"><label>Дата</label><input id="expDate" type="date"></div>
+ <div class="sub" style="grid-column:1/-1">Если тратили не в тенге, впишите название валюты и курс к тенге сами. Пересчёт условный, справочный — это не обмен валюты.</div>
 </div>
 <h3>На кого распределить?</h3><div class="row" style="margin-bottom:8px"><button class="ghost small" onclick="selectAll('expPeople',true)">Все</button><button class="ghost small" onclick="selectAll('expPeople',false)">Снять выбор</button></div><div id="expPeople" class="people" data-default="all"></div>
 <div class="actions"><button class="primary" onclick="addRegular()">Добавить расход</button></div>
@@ -183,7 +184,7 @@ button.linkbtn{background:none;padding:0 2px;color:var(--green);text-decoration:
  <div class="field"><label>Ресторан / название</label><input id="nbName" placeholder="Например, Кафе «Дастархан»"></div>
  <div class="field"><label>Дата</label><input id="nbDate" type="date"></div>
  <div class="field"><label>Кто оплатил счёт</label><select id="nbPayer" class="memberSelect"></select></div>
- <div class="field"><label>Валюта счёта</label><select id="nbCurrency" class="currency" data-rate="nbRate"></select></div>
+ <div class="field"><label>Валюта счёта (условно)</label><input id="nbCurrency" class="currency" data-rate="nbRate" maxlength="12" value="тенге" autocomplete="off" spellcheck="false" placeholder="название валюты"></div>
  <div class="field"><label>Курс к тенге</label><input id="nbRate" type="number" min="0.000001" step="any" value="1" inputmode="decimal"></div>
 </div>
 <div class="actions"><button class="primary" onclick="createBill()">Создать счёт</button><button class="ghost" onclick="toggleNewBill(false)">Отмена</button></div>
@@ -200,7 +201,7 @@ button.linkbtn{background:none;padding:0 2px;color:var(--green);text-decoration:
   <div class="field"><label>Название</label><input id="ebName"></div>
   <div class="field"><label>Дата</label><input id="ebDate" type="date"></div>
   <div class="field"><label>Кто оплатил</label><select id="ebPayer" class="memberSelect"></select></div>
-  <div class="field"><label>Валюта</label><select id="ebCurrency" class="currency" data-rate="ebRate"></select></div>
+  <div class="field"><label>Валюта (условно)</label><input id="ebCurrency" class="currency" data-rate="ebRate" maxlength="12" value="тенге" autocomplete="off" spellcheck="false" placeholder="название валюты"></div>
   <div class="field"><label>Курс к тенге</label><input id="ebRate" type="number" min="0.000001" step="any" inputmode="decimal"></div>
  </div>
  <div class="actions"><button class="primary" onclick="saveBill()">Сохранить</button><button class="ghost" onclick="toggleEditBill(false)">Отмена</button></div>
@@ -271,7 +272,7 @@ button.linkbtn{background:none;padding:0 2px;color:var(--green);text-decoration:
 <div class="panel"><h2>Удалить группу</h2><p class="sub">Группа, все её чеки, расходы и журнал удалятся у всех участников, ссылка перестанет работать. Перед удалением можно скачать резервную копию выше.</p><div class="actions"><button class="danger ownerOnly" onclick="deleteGroup(gid)">Удалить группу навсегда</button></div></div>
 </section>
 </div>
-<footer>Bill Separator — калькулятор для деления общих расходов, а не финансовый сервис: приложение только считает доли, не проводит платежей, не подключается к банкам и не предназначено для учёта финансовых, банковских и иных денежных операций. Расчёты строятся по данным, которые вводят пользователи; разработчик не отвечает за их точность.<br>Расчёты ведутся в тенге по сохранённому курсу каждой операции · <a href="privacy.html" target="_blank" style="color:inherit">Конфиденциальность</a></footer>
+<footer>Bill Separator — калькулятор для деления общих расходов, а не финансовый сервис: приложение только считает доли, не проводит платежей, не подключается к банкам и не предназначено для учёта финансовых, банковских и иных денежных операций. Расчёты строятся по данным, которые вводят пользователи; разработчик не отвечает за их точность.<br>Расчёты ведутся в тенге; суммы в другой валюте пересчитываются условно, по курсу, который указал пользователь · <a href="privacy.html" target="_blank" style="color:inherit">Конфиденциальность</a></footer>
 </main>
 </div>
 <div id="whoModal" class="modal hidden"><div class="sheet">
@@ -293,6 +294,9 @@ const AUTH=!!(CFG&&CFG.apiKey);
 let USER=null,booted=false,remSig=null,statsPending=false;
 const CURRENCIES=[['KZT','₸'],['USD','$'],['EUR','€'],['RUB','₽'],['KRW','₩'],['CNY','¥'],['TRY','₺'],['AED','AED'],['THB','฿'],['UZS','сум'],['KGS','сом'],['GEL','₾']];
 const SYM=Object.fromEntries(CURRENCIES);
+// валюту пользователь вписывает сам; тенге храним как KZT (так же, как в старых записях)
+function curKey(v){v=String(v||'').trim().slice(0,12);return !v||/^(kzt|тенге|тнг|тг|₸)$/i.test(v)?'KZT':v}
+function curLabel(c){return c==='KZT'?'тенге':c}
 const $=id=>document.getElementById(id);
 const HOME='https://bill-separator.vercel.app/';
 // старый адрес на github.io → новый; список групп и «кто я» переезжают вместе со ссылкой
@@ -314,6 +318,7 @@ function num(n){return (Math.round((n||0)*100)/100).toLocaleString('ru-RU',{maxi
 function plural(n,f){const a=Math.abs(n)%100,b=a%10;return n+' '+(a>10&&a<20?f[2]:b===1?f[0]:b>=2&&b<=4?f[1]:f[2])}
 function fmt(n){return num(n)+' ₸'}
 function fmtc(n,c){return num(n)+' '+(SYM[c]||c)}
+function rateKey(c){return String(c).toLowerCase()}
 function today(){const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)}
 function fdate(s){if(!s)return '';const d=new Date(s.length===10?s+'T12:00':s);return d.toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'})}
 function lsGet(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
@@ -673,7 +678,7 @@ function selectAll(id,on){document.querySelectorAll('#'+id+' input').forEach(x=>
 function readNum(id){const v=parseFloat(String($(id).value).replace(',','.'));return isFinite(v)?v:0}
 function addRegular(){
  if(!who())return;
- const name=$('expName').value.trim(),amount=readNum('expAmount'),rate=readNum('expRate'),owners=selected('expPeople'),cur=$('expCurrency').value,payer=$('expPayer').value;
+ const name=$('expName').value.trim(),amount=readNum('expAmount'),rate=curKey($('expCurrency').value)==='KZT'?1:readNum('expRate'),owners=selected('expPeople'),cur=curKey($('expCurrency').value),payer=$('expPayer').value;
  if(!name||amount<=0||rate<=0||!owners.length||!payer)return toast('Заполните название, сумму, курс и выберите участников');
  act('exp_add',`«${name}» — ${fmtc(amount,cur)}${cur!=='KZT'?' ('+fmt(amount*rate)+')':''}, оплатил(а) ${mname(payer)}`,{['expenses/'+rid(12)]:{name,category:$('expCategory').value,amount,currency:cur,rate,payer,owners,date:$('expDate').value||today(),created:Date.now(),...stamp()}});
  $('expName').value='';$('expAmount').value='';toast('Расход добавлен');
@@ -685,17 +690,17 @@ function toggleNewBill(on){$('newBillForm').classList.toggle('hidden',!on);if(on
 function createBill(){
  if(!who())return;
  const name=$('nbName').value.trim()||'Ресторан',rate=readNum('nbRate'),payer=$('nbPayer').value;if(rate<=0)return toast('Укажите курс');if(!payer)return toast('Выберите, кто оплатил');
- const id=rid(12);act('bill_add',`«${name}», оплатил(а) ${mname(payer)}`,{['bills/'+id]:{name,date:$('nbDate').value||today(),payer,currency:$('nbCurrency').value,rate,created:Date.now(),...stamp()}});
+ const id=rid(12);act('bill_add',`«${name}», оплатил(а) ${mname(payer)}`,{['bills/'+id]:{name,date:$('nbDate').value||today(),payer,currency:curKey($('nbCurrency').value),rate:curKey($('nbCurrency').value)==='KZT'?1:rate,created:Date.now(),...stamp()}});
  setActiveBill(id);$('nbName').value='';toggleNewBill(false);selectAll('dishPeople',false);toast('Счёт создан — добавляйте блюда');
 }
 function setActiveBill(id){activeBill=id;lsSet('nb-bill-'+gid,id);toggleEditBill(false);renderBills()}
 function curBill(){return activeBill&&S.bills[activeBill]?activeBill:null}
-function toggleEditBill(on){if(on!==false&&curBill()&&!canEdit(S.bills[curBill()]))return deny('Изменить счёт может только тот, кто его создал');const f=$('editBillForm');if(on===undefined)on=f.classList.contains('hidden');f.classList.toggle('hidden',!on);if(on){const b=S.bills[curBill()];if(!b)return;$('ebName').value=b.name;$('ebDate').value=b.date;$('ebPayer').value=b.payer;$('ebCurrency').value=b.currency;$('ebRate').value=b.rate}}
+function toggleEditBill(on){if(on!==false&&curBill()&&!canEdit(S.bills[curBill()]))return deny('Изменить счёт может только тот, кто его создал');const f=$('editBillForm');if(on===undefined)on=f.classList.contains('hidden');f.classList.toggle('hidden',!on);if(on){const b=S.bills[curBill()];if(!b)return;$('ebName').value=b.name;$('ebDate').value=b.date;$('ebPayer').value=b.payer;$('ebCurrency').value=curLabel(b.currency);$('ebRate').value=b.rate}}
 function saveBill(){
  if(!who())return;const id=curBill();if(!id)return;if(!canEdit(S.bills[id]))return deny('Изменить счёт может только тот, кто его создал');const rate=readNum('ebRate');if(rate<=0)return toast('Укажите курс');
- const o=S.bills[id],n={...o,name:$('ebName').value.trim()||'Ресторан',date:$('ebDate').value||today(),payer:$('ebPayer').value,currency:$('ebCurrency').value,rate},ch=[];
+ const o=S.bills[id],n={...o,name:$('ebName').value.trim()||'Ресторан',date:$('ebDate').value||today(),payer:$('ebPayer').value,currency:curKey($('ebCurrency').value),rate:curKey($('ebCurrency').value)==='KZT'?1:rate},ch=[];
  if(n.name!==o.name)ch.push(`название «${o.name}» → «${n.name}»`);if(n.date!==o.date)ch.push(`дата ${fdate(o.date)} → ${fdate(n.date)}`);if(n.payer!==o.payer)ch.push(`оплатил(а) ${mname(o.payer)} → ${mname(n.payer)}`);
- if(n.currency!==o.currency||n.rate!==o.rate)ch.push(`валюта ${o.currency} по ${o.rate} → ${n.currency} по ${n.rate}`);
+ if(n.currency!==o.currency||n.rate!==o.rate)ch.push(`валюта ${curLabel(o.currency)} по ${o.rate} → ${curLabel(n.currency)} по ${n.rate}`);
  toggleEditBill(false);if(!ch.length)return;
  act('bill_edit',`«${n.name}»: ${ch.join('; ')}`,{['bills/'+id]:{...n,editedBy:me(),editedAt:Date.now()}});toast('Счёт обновлён')}
 function deleteBill(){if(!who())return;const id=curBill();if(id&&!canEdit(S.bills[id]))return deny('Удалить счёт может только тот, кто его создал');if(!id||!confirm('Удалить счёт «'+S.bills[id].name+'» со всеми позициями?'))return;const b=S.bills[id],c=billCalc(id),up={['bills/'+id]:null};itemsOf(id).forEach(i=>up['items/'+i.id]=null);activeBill=null;
@@ -721,12 +726,12 @@ function updateDishPreview(){const b=S.bills[curBill()];$('dishPreview').textCon
 
 /* ---------- отрисовка ---------- */
 function initStatic(){
- document.querySelectorAll('.currency').forEach(s=>{s.innerHTML=CURRENCIES.map(c=>`<option value="${c[0]}">${c[1]} ${c[0]}</option>`).join('');const rate=s.dataset.rate;
-  s.addEventListener('change',()=>{const last=lsGet('nb-rates',{})[s.value];$(rate).value=s.value==='KZT'?1:(last||'')})});
+ document.querySelectorAll('.currency').forEach(s=>{const rate=s.dataset.rate;
+  s.addEventListener('change',()=>{const k=curKey(s.value),last=lsGet('nb-rates',{})[rateKey(k)];if(k==='KZT')s.value='тенге';$(rate).value=k==='KZT'?1:(last||'')})});
  document.querySelectorAll('.tab[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
  $('expDate').value=today();
  ['dishPrice','dishQty'].forEach(i=>$(i).addEventListener('input',updateDishPreview));
- ['expRate','nbRate','ebRate'].forEach(i=>$(i).addEventListener('change',()=>{const cur=document.querySelector(`[data-rate="${i}"]`).value,r=readNum(i);if(cur!=='KZT'&&r>0){const m=lsGet('nb-rates',{});m[cur]=r;lsSet('nb-rates',m)}}));
+ ['expRate','nbRate','ebRate'].forEach(i=>$(i).addEventListener('change',()=>{const cur=curKey(document.querySelector(`[data-rate="${i}"]`).value),r=readNum(i);if(cur!=='KZT'&&r>0){const m=lsGet('nb-rates',{});m[rateKey(cur)]=r;lsSet('nb-rates',m)}}));
 }
 function showTab(t){document.querySelectorAll('.tab[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===t));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('hidden',x.id!==t))}
 function renderFinished(){const f=S.meta&&S.meta.finishedAt,el=$('finishedBanner');if(!el)return;el.classList.toggle('hidden',!f);if(f)el.innerHTML=`🔒 <b>Расчёт завершён ${fdate(new Date(f).toISOString())}.</b> Группа доступна только для чтения и будет удалена ${fdate(new Date(f+FINISH_KEEP).toISOString())}.${isOwner()?' Возобновить расчёт можно в «Участники и данные».':''}`}
@@ -756,7 +761,7 @@ function renderBills(){
  $('billChips').innerHTML=`<button class="bill new" onclick="toggleNewBill(true)">＋ Новый счёт</button>`+bills.map(b=>`<button class="bill ${b.id===id?'active':''}" onclick="setActiveBill('${b.id}')"><b>${esc(b.name)}</b><span>${fdate(b.date)} · ${fmtc(billCalc(b.id).total,b.currency)}${billCalc(b.id).unassigned?' · ⚠':''}</span></button>`).join('');
  $('noBill').classList.toggle('hidden',!!id);$('billArea').classList.toggle('hidden',!id);if(!id)return;
  const b=S.bills[id],c=billCalc(id),cur=b.currency,kzt=cur!=='KZT';
- $('billTitle').textContent=b.name;$('billMeta').innerHTML=esc(`${fdate(b.date)} · оплатил(а) ${mname(b.payer)} · ${cur}${kzt?' · курс '+b.rate+' ₸':''}`)+(b.by?`<br><span class="by">счёт создал(а) ${esc(mname(b.by))}, ${fdt(b.at)}${b.editedBy?` · изменил(а) ${esc(mname(b.editedBy))}, ${fdt(b.editedAt)}`:''}</span>`:'');
+ $('billTitle').textContent=b.name;$('billMeta').innerHTML=esc(`${fdate(b.date)} · оплатил(а) ${mname(b.payer)} · ${curLabel(cur)}${kzt?' (условно) · курс '+b.rate+' ₸':''}`)+(b.by?`<br><span class="by">счёт создал(а) ${esc(mname(b.by))}, ${fdt(b.at)}${b.editedBy?` · изменил(а) ${esc(mname(b.editedBy))}, ${fdt(b.editedAt)}`:''}</span>`:'');
  {const ok=canEdit(b)&&!isFinished();$('ebBtn').classList.toggle('hidden',!ok);$('dbBtn').classList.toggle('hidden',!ok);
   document.querySelectorAll('.billOwnerOnly').forEach(e=>e.classList.toggle('hidden',!ok));$('billOwnerNote').classList.toggle('hidden',ok||isFinished())}
  const un=$('unassigned');un.classList.toggle('hidden',!c.unassigned);
