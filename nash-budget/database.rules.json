@@ -16,17 +16,32 @@
             ".write": "auth != null && !root.child('groups/'+$gid+'/meta/finishedAt').exists() && (!data.exists() || !data.child('uid').exists() || data.child('uid').val() === auth.uid)",
             "uid": {
               ".validate": "newData.val() === auth.uid"
+            },
+            "name": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40 && !newData.val().matches(/@/) && !newData.val().matches(/[0-9]{7,}/)"
             }
           }
         },
         "expenses": {
           "$eid": {
-            ".write": "auth != null && !root.child('groups/'+$gid+'/meta/finishedAt').exists() && ((!data.exists() && root.child('groups/'+$gid+'/members/'+newData.child('by').val()+'/uid').val() === auth.uid) || (data.exists() && ((root.child('groups/'+$gid+'/members/'+data.child('by').val()+'/uid').val() === auth.uid || !root.child('groups/'+$gid+'/members/'+data.child('by').val()+'/uid').exists()) || (data.child('transfer').val() === true && (root.child('groups/'+$gid+'/members/'+data.child('payer').val()+'/uid').val() === auth.uid || root.child('groups/'+$gid+'/members/'+data.child('owners/0').val()+'/uid').val() === auth.uid)))))"
+            ".write": "auth != null && !root.child('groups/'+$gid+'/meta/finishedAt').exists() && ((!data.exists() && root.child('groups/'+$gid+'/members/'+newData.child('by').val()+'/uid').val() === auth.uid) || (data.exists() && ((root.child('groups/'+$gid+'/members/'+data.child('by').val()+'/uid').val() === auth.uid || !root.child('groups/'+$gid+'/members/'+data.child('by').val()+'/uid').exists()) || (data.child('transfer').val() === true && (root.child('groups/'+$gid+'/members/'+data.child('payer').val()+'/uid').val() === auth.uid || root.child('groups/'+$gid+'/members/'+data.child('owners/0').val()+'/uid').val() === auth.uid)))))",
+            "currency": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 12"
+            },
+            "rate": {
+              ".validate": "newData.isNumber() && newData.val() > 0"
+            }
           }
         },
         "bills": {
           "$bid": {
-            ".write": "auth != null && !root.child('groups/'+$gid+'/meta/finishedAt').exists() && ((!data.exists() && root.child('groups/'+$gid+'/members/'+newData.child('by').val()+'/uid').val() === auth.uid) || (data.exists() && (root.child('groups/'+$gid+'/members/'+data.child('by').val()+'/uid').val() === auth.uid || !root.child('groups/'+$gid+'/members/'+data.child('by').val()+'/uid').exists())))"
+            ".write": "auth != null && !root.child('groups/'+$gid+'/meta/finishedAt').exists() && ((!data.exists() && root.child('groups/'+$gid+'/members/'+newData.child('by').val()+'/uid').val() === auth.uid) || (data.exists() && (root.child('groups/'+$gid+'/members/'+data.child('by').val()+'/uid').val() === auth.uid || !root.child('groups/'+$gid+'/members/'+data.child('by').val()+'/uid').exists())))",
+            "currency": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 12"
+            },
+            "rate": {
+              ".validate": "newData.isNumber() && newData.val() > 0"
+            }
           }
         },
         "items": {
